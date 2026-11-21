@@ -1,0 +1,10 @@
+"Sector","Comparison","Mean_difference","CI_lower","CI_upper","P_value","Adjusted_p_Holm"
+"Total","COVID minus Pre-COVID",-2.14,-3.055,-1.225,5.58e-05,0.000167
+"Total","Post-COVID minus COVID",1.624,0.046,3.201,0.0441,0.0882
+"Total","Post-COVID minus Pre-COVID",-0.516,-1.932,0.899,0.46,0.46
+"Community","COVID minus Pre-COVID",-2.215,-3.031,-1.398,7.41e-06,1.48e-05
+"Community","Post-COVID minus COVID",2.286,1.806,2.766,3.33e-10,9.99e-10
+"Community","Post-COVID minus Pre-COVID",0.071,-0.635,0.777,0.838,0.838
+"Hospital","COVID minus Pre-COVID",-0.14,-0.222,-0.059,0.00161,0.00484
+"Hospital","Post-COVID minus COVID",0.081,0.031,0.132,0.00272,0.00544
+"Hospital","Post-COVID minus Pre-COVID",-0.059,-0.16,0.042,0.24,0.24

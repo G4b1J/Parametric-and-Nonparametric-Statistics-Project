@@ -1,0 +1,61 @@
+REPEATED-MEASURES ANOVA
+
+Sector: Total 
+ANOVA Table (type III tests)
+
+  Effect  DFn   DFd     F    p p<.05   ges
+1 Period 1.53 39.86 5.934 0.01     * 0.029
+
+Sector: Community 
+ANOVA Table (type III tests)
+
+  Effect  DFn   DFd      F        p p<.05   ges
+1 Period 1.54 40.06 30.689 7.89e-08     * 0.044
+
+Sector: Hospital 
+ANOVA Table (type III tests)
+
+  Effect  DFn   DFd     F     p p<.05   ges
+1 Period 1.36 32.62 6.552 0.009     * 0.028
+
+
+FRIEDMAN TESTS
+
+Sector: Total 
+
+	Friedman rank sum test
+
+data:  as.matrix(data_sector %>% select(`Pre-COVID`, COVID, `Post-COVID`))
+Friedman chi-squared = 26.889, df = 2, p-value = 1.449e-06
+
+
+Sector: Community 
+
+	Friedman rank sum test
+
+data:  as.matrix(data_sector %>% select(`Pre-COVID`, COVID, `Post-COVID`))
+Friedman chi-squared = 29.407, df = 2, p-value = 4.114e-07
+
+
+Sector: Hospital 
+
+	Friedman rank sum test
+
+data:  as.matrix(data_sector %>% select(`Pre-COVID`, COVID, `Post-COVID`))
+Friedman chi-squared = 14, df = 2, p-value = 0.0009119
+
+
+
+PAIRWISE PAIRED T-TESTS (HOLM-ADJUSTED)
+# A tibble: 9 × 7
+  Sector    Comparison                 Mean_difference CI_lower CI_upper  P_value Adjusted_p_Holm
+  <chr>     <chr>                                <dbl>    <dbl>    <dbl>    <dbl>           <dbl>
+1 Total     COVID minus Pre-COVID               -2.14    -3.06    -1.23  5.58e- 5        1.67e- 4
+2 Total     Post-COVID minus COVID               1.62     0.046    3.20  4.41e- 2        8.82e- 2
+3 Total     Post-COVID minus Pre-COVID          -0.516   -1.93     0.899 4.6 e- 1        4.6 e- 1
+4 Community COVID minus Pre-COVID               -2.22    -3.03    -1.40  7.41e- 6        1.48e- 5
+5 Community Post-COVID minus COVID               2.29     1.81     2.77  3.33e-10        9.99e-10
+6 Community Post-COVID minus Pre-COVID           0.071   -0.635    0.777 8.38e- 1        8.38e- 1
+7 Hospital  COVID minus Pre-COVID               -0.14    -0.222   -0.059 1.61e- 3        4.84e- 3
+8 Hospital  Post-COVID minus COVID               0.081    0.031    0.132 2.72e- 3        5.44e- 3
+9 Hospital  Post-COVID minus Pre-COVID          -0.059   -0.16     0.042 2.4 e- 1        2.4 e- 1
