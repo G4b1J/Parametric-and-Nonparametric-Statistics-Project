@@ -168,13 +168,6 @@ n_distinct(resistance_clean$Country)
 # 5. BASIC DATA QUALITY CHECKS
 # ------------------------------------------------------------
 
-# ------------------------------------------------------------
-# 6. SAVE CLEANED DATA
-# ------------------------------------------------------------
-saveRDS(consumption_all,  "data/consumption_clean.rds")
-saveRDS(indicators,       "data/indicators_clean.rds")
-saveRDS(resistance_clean, "data/resistance_clean.rds")
-
 # Dataset dimensions
 dim(consumption_all)
 dim(indicators)
@@ -215,7 +208,13 @@ resistance_clean %>%
   count(Year, Country, Bacteria, Antibiotic) %>%
   filter(n > 1)
 
+# ------------------------------------------------------------
+# 6. SAVE CLEANED DATA
+# ------------------------------------------------------------
+saveRDS(consumption_all,  "data/consumption_clean.rds")
+saveRDS(indicators,       "data/indicators_clean.rds")
+saveRDS(resistance_clean, "data/resistance_clean.rds")
+
 # NOTE:
 # Missing values have not been removed or imputed.
-# Datasets have not yet been merged (next script: 02_merge.R --
-# region, period, lag t-1, consumption-resistance pairs).
+# Next script: 02_merge.R (period, lag t-1, consumption-resistance pairs).
