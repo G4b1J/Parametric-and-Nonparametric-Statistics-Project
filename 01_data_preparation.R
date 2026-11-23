@@ -168,6 +168,13 @@ n_distinct(resistance_clean$Country)
 # 5. BASIC DATA QUALITY CHECKS
 # ------------------------------------------------------------
 
+# ------------------------------------------------------------
+# 6. SAVE CLEANED DATA
+# ------------------------------------------------------------
+saveRDS(consumption_all,  "data/consumption_clean.rds")
+saveRDS(indicators,       "data/indicators_clean.rds")
+saveRDS(resistance_clean, "data/resistance_clean.rds")
+
 # Dataset dimensions
 dim(consumption_all)
 dim(indicators)
