@@ -1,7 +1,6 @@
-# TOPIC 2 | Temporal variation in antibiotic consumption (2014–2024)
-# First run the data-preparation script to create `consumption_all`.
-# Required columns: Country, Year, Antibiotic_group, Sector, Consumption
-#
+# TOPIC 2 | Temporal variation in antibiotic consumption (2014–2025)
+# Uses the final dataset created by 02_merge.R (data/consumption_final.rds).
+
 # Analytical workflow:
 # 1. Summarise country-level mean consumption in each period.
 # 2. Describe the distribution and data coverage.
@@ -22,21 +21,14 @@ dir.create("Topic2_output", showWarnings = FALSE, recursive = TRUE)
 period_levels <- c("Pre-COVID", "COVID", "Post-COVID")
 sector_levels <- c("Total", "Community", "Hospital")
 
-# ---- 1. Prepare data and define periods ----
-consumption_analysis <- consumption_all %>%
+# ---- 1. Upload data ----
+
+consumption_analysis <- readRDS("data/consumption_final.rds") %>%
   filter(
-    Year >= 2014,
-    Year <= 2024,
     Antibiotic_group == "J01",
     Sector %in% sector_levels
   ) %>%
   mutate(
-    Period = case_when(
-      Year <= 2019 ~ "Pre-COVID",
-      Year <= 2022 ~ "COVID",
-      Year <= 2024 ~ "Post-COVID",
-      TRUE ~ NA_character_
-    ),
     Period = factor(Period, levels = period_levels),
     Sector = factor(Sector, levels = sector_levels)
   ) %>%
@@ -118,6 +110,11 @@ for (s in sector_levels) {
       values_to = "Consumption"
     ) %>%
     mutate(Period = factor(Period, levels = period_levels))
+  
+  # Normality of within-country differences (RM ANOVA assumption) using Shapiro-Wilk        
+  diffs <- with(data_sector, c(COVID - `Pre-COVID`, `Post-COVID` - COVID)) 
+  cat("\nShapiro-Wilk,", s, "\n")                                          
+  print(shapiro.test(diffs)) 
 
   # Test mean differences across periods, accounting for country-level pairing.
   # Review sphericity diagnostics and any applicable correction in the ANOVA output.
