@@ -14,9 +14,6 @@ library(lme4)
 consumption <- readRDS("data/consumption_final.rds")
 resistance  <- readRDS("data/resistance_final.rds")
 
-# Hypothesis: more use of this antibiotic class in year t-1 -> more resistance to it in this bacterium in year t.
-# Limitation: at ATC level 3, J01D includes cephalosporins and carbapenems, and J01X includes vancomycin and other drugs.
-
 pairs <- data.frame(
   atc_group = c("J01M", "J01M", "J01M",
                 "J01D", "J01D", "J01D",
