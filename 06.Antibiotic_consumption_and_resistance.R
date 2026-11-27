@@ -1,6 +1,6 @@
 # ============================================================
 # Q6. ANTIBIOTIC CONSUMPTION (t-1) AND RESISTANCE (t)
-# Binomial GLMM for 9 pairs, odds ratios, jackknife
+# Binomial GLMM for 25 pairs, odds ratios, jackknife
 # ============================================================
 
 library(dplyr)
@@ -19,17 +19,37 @@ consumption <- consumption %>%
                               NA, Consumption))
 
 pairs <- data.frame(
-  atc_group = c("J01M", "J01M", "J01M",
-                "J01D", "J01D", "J01D",
-                "J01F", "J01G", "J01X"),
-  bacterium = c("Escherichia coli", "Klebsiella pneumoniae", "Pseudomonas aeruginosa",
-                "Escherichia coli", "Klebsiella pneumoniae", "Klebsiella pneumoniae",
-                "Streptococcus pneumoniae", "Escherichia coli", "Enterococcus faecium"),
-  antibiotic = c("Fluoroquinolones", "Fluoroquinolones", "Fluoroquinolones",
-                 "Third-generation cephalosporins", "Third-generation cephalosporins",
-                 "Carbapenems",
-                 "Macrolides", "Aminoglycosides", "Vancomycin")
+  atc_group = c(rep("J01M", 4), rep("J01D", 6), rep("J01G", 6),
+                rep("J01C", 6), "J01F", rep("J01X", 2)),
+  bacterium = c(
+    # J01M quinolones
+    "Acinetobacter spp.", "Escherichia coli", "Klebsiella pneumoniae", "Pseudomonas aeruginosa",
+    # J01D other beta-lactams
+    "Escherichia coli", "Klebsiella pneumoniae",
+    "Acinetobacter spp.", "Klebsiella pneumoniae", "Pseudomonas aeruginosa",
+    "Pseudomonas aeruginosa",
+    # J01G aminoglycosides
+    "Acinetobacter spp.", "Escherichia coli", "Klebsiella pneumoniae", "Pseudomonas aeruginosa",
+    "Enterococcus faecalis", "Enterococcus faecium",
+    # J01C penicillins
+    "Escherichia coli", "Enterococcus faecalis", "Enterococcus faecium",
+    "Pseudomonas aeruginosa", "Streptococcus pneumoniae", "Staphylococcus aureus",
+    # J01F macrolides
+    "Streptococcus pneumoniae",
+    # J01X other antibacterials
+    "Enterococcus faecalis", "Enterococcus faecium"),
+  antibiotic = c(
+    rep("Fluoroquinolones", 4),
+    "Third-generation cephalosporins", "Third-generation cephalosporins",
+    rep("Carbapenems", 3), "Ceftazidime",
+    rep("Aminoglycosides", 4), "High-level gentamicin", "High-level gentamicin",
+    "Aminopenicillins", "Aminopenicillins", "Aminopenicillins",
+    "PiperacillinTazobactam", "Penicillins", "Meticillin (MRSA)",
+    "Macrolides",
+    "Vancomycin", "Vancomycin")
 )
+
+nrow(pairs)
 
 pairs
 
@@ -133,10 +153,8 @@ results
 # 4. SIGNIFICANT PAIRS: FULL MODEL, QQ-PLOT AND JACKKNIFE
 # ------------------------------------------------------------
 
-sig_pairs <- c("J01M -> Escherichia coli Fluoroquinolones",
-               "J01M -> Klebsiella pneumoniae Fluoroquinolones",
-               "J01M -> Pseudomonas aeruginosa Fluoroquinolones",
-               "J01D -> Klebsiella pneumoniae Carbapenems")
+sig_pairs <- results$Pair[results$p_holm < 0.05]
+sig_pairs
 
 # Save all Q6 plots as PNG files in the "Q6_output" folder
 dir.create("Q6_output", showWarnings = FALSE)      
