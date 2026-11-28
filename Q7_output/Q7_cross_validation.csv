@@ -1,0 +1,157 @@
+"Pair","Model","tau","Mean_loss","Coverage_lower","Coverage_upper"
+"J01C -> Enterococcus faecalis Aminopenicillins","Baseline",0.25,0.403626202895352,0.176678445229682,0.27208480565371
+"J01C -> Enterococcus faecalis Aminopenicillins","Baseline",0.5,0.753813004393606,0.50530035335689,0.50530035335689
+"J01C -> Enterococcus faecalis Aminopenicillins","Baseline",0.75,0.943687905930003,0.720848056537102,0.724381625441696
+"J01C -> Enterococcus faecalis Aminopenicillins","Linear",0.25,0.404829430099072,0.240282685512367,0.257950530035336
+"J01C -> Enterococcus faecalis Aminopenicillins","Linear",0.5,0.785334462906955,0.54416961130742,0.54416961130742
+"J01C -> Enterococcus faecalis Aminopenicillins","Linear",0.75,1.02817429064151,0.731448763250883,0.731448763250883
+"J01C -> Enterococcus faecium Aminopenicillins","Baseline",0.25,2.29125459707124,0.254612546125461,0.254612546125461
+"J01C -> Enterococcus faecium Aminopenicillins","Baseline",0.5,2.8148868745887,0.483394833948339,0.483394833948339
+"J01C -> Enterococcus faecium Aminopenicillins","Baseline",0.75,1.97217228288413,0.745387453874539,0.745387453874539
+"J01C -> Enterococcus faecium Aminopenicillins","Linear",0.25,2.31160881084545,0.247232472324723,0.247232472324723
+"J01C -> Enterococcus faecium Aminopenicillins","Linear",0.5,2.79558646680128,0.505535055350554,0.505535055350554
+"J01C -> Enterococcus faecium Aminopenicillins","Linear",0.75,2.01165621681476,0.693726937269373,0.693726937269373
+"J01C -> Escherichia coli Aminopenicillins","Baseline",0.25,3.33281776471456,0.254416961130742,0.254416961130742
+"J01C -> Escherichia coli Aminopenicillins","Baseline",0.5,3.4462370673363,0.498233215547703,0.498233215547703
+"J01C -> Escherichia coli Aminopenicillins","Baseline",0.75,2.67443094081761,0.763250883392226,0.763250883392226
+"J01C -> Escherichia coli Aminopenicillins","Linear",0.25,2.83211893280923,0.27208480565371,0.27208480565371
+"J01C -> Escherichia coli Aminopenicillins","Linear",0.5,3.46447510226141,0.501766784452297,0.501766784452297
+"J01C -> Escherichia coli Aminopenicillins","Linear",0.75,2.69201442942252,0.696113074204947,0.696113074204947
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam","Baseline",0.25,3.05179166451432,0.25,0.25
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam","Baseline",0.5,4.6674475276186,0.507246376811594,0.507246376811594
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam","Baseline",0.75,4.38035019813207,0.728260869565217,0.728260869565217
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam","Linear",0.25,3.05918284097034,0.253623188405797,0.253623188405797
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam","Linear",0.5,4.86901344393763,0.478260869565217,0.478260869565217
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam","Linear",0.75,4.82205666678528,0.702898550724638,0.702898550724638
+"J01C -> Staphylococcus aureus Meticillin (MRSA)","Baseline",0.25,3.47841070279168,0.244827586206897,0.244827586206897
+"J01C -> Staphylococcus aureus Meticillin (MRSA)","Baseline",0.5,5.44456804037681,0.506896551724138,0.506896551724138
+"J01C -> Staphylococcus aureus Meticillin (MRSA)","Baseline",0.75,5.51266571423039,0.755172413793103,0.755172413793103
+"J01C -> Staphylococcus aureus Meticillin (MRSA)","Linear",0.25,3.24170776725966,0.251724137931034,0.251724137931034
+"J01C -> Staphylococcus aureus Meticillin (MRSA)","Linear",0.5,5.52748601270269,0.531034482758621,0.531034482758621
+"J01C -> Staphylococcus aureus Meticillin (MRSA)","Linear",0.75,4.85768595219036,0.7,0.7
+"J01C -> Streptococcus pneumoniae Penicillins","Baseline",0.25,1.13283710533827,0.244,0.244
+"J01C -> Streptococcus pneumoniae Penicillins","Baseline",0.5,2.00134088426247,0.5,0.5
+"J01C -> Streptococcus pneumoniae Penicillins","Baseline",0.75,2.40467501366365,0.74,0.74
+"J01C -> Streptococcus pneumoniae Penicillins","Linear",0.25,1.14350187060318,0.276,0.276
+"J01C -> Streptococcus pneumoniae Penicillins","Linear",0.5,2.00120322283848,0.472,0.472
+"J01C -> Streptococcus pneumoniae Penicillins","Linear",0.75,2.44746231362416,0.708,0.708
+"J01D -> Acinetobacter spp. Carbapenems","Baseline",0.25,10.9574715589331,0.265560165975104,0.265560165975104
+"J01D -> Acinetobacter spp. Carbapenems","Baseline",0.5,18.2316003791582,0.510373443983402,0.510373443983402
+"J01D -> Acinetobacter spp. Carbapenems","Baseline",0.75,11.9489217111993,0.726141078838174,0.726141078838174
+"J01D -> Acinetobacter spp. Carbapenems","Linear",0.25,8.70976273518352,0.261410788381743,0.261410788381743
+"J01D -> Acinetobacter spp. Carbapenems","Linear",0.5,11.8650917888957,0.522821576763486,0.522821576763486
+"J01D -> Acinetobacter spp. Carbapenems","Linear",0.75,11.0497750789868,0.742738589211618,0.742738589211618
+"J01D -> Escherichia coli Third-generation cephalosporins","Baseline",0.25,2.19557164705876,0.258620689655172,0.258620689655172
+"J01D -> Escherichia coli Third-generation cephalosporins","Baseline",0.5,3.31017481491974,0.517241379310345,0.517241379310345
+"J01D -> Escherichia coli Third-generation cephalosporins","Baseline",0.75,3.18300201345504,0.748275862068966,0.748275862068966
+"J01D -> Escherichia coli Third-generation cephalosporins","Linear",0.25,1.66044271860406,0.303448275862069,0.303448275862069
+"J01D -> Escherichia coli Third-generation cephalosporins","Linear",0.5,2.45176448902986,0.527586206896552,0.527586206896552
+"J01D -> Escherichia coli Third-generation cephalosporins","Linear",0.75,2.26568900007119,0.720689655172414,0.720689655172414
+"J01D -> Klebsiella pneumoniae Carbapenems","Baseline",0.25,2.50578854427819,0.250871080139373,0.250871080139373
+"J01D -> Klebsiella pneumoniae Carbapenems","Baseline",0.5,4.81466490330682,0.491289198606272,0.491289198606272
+"J01D -> Klebsiella pneumoniae Carbapenems","Baseline",0.75,6.62470626357927,0.742160278745645,0.742160278745645
+"J01D -> Klebsiella pneumoniae Carbapenems","Linear",0.25,2.43566399427434,0.278745644599303,0.278745644599303
+"J01D -> Klebsiella pneumoniae Carbapenems","Linear",0.5,4.40352293765201,0.529616724738676,0.529616724738676
+"J01D -> Klebsiella pneumoniae Carbapenems","Linear",0.75,3.81693180926932,0.696864111498258,0.696864111498258
+"J01D -> Klebsiella pneumoniae Carbapenems","Quadratic",0.25,2.19602574294339,0.275261324041812,0.275261324041812
+"J01D -> Klebsiella pneumoniae Carbapenems","Quadratic",0.5,3.0601592576665,0.508710801393728,0.508710801393728
+"J01D -> Klebsiella pneumoniae Carbapenems","Quadratic",0.75,3.34982584523878,0.75609756097561,0.75609756097561
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins","Baseline",0.25,6.92538211258213,0.229965156794425,0.229965156794425
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins","Baseline",0.5,10.6009873519406,0.526132404181185,0.526132404181185
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins","Baseline",0.75,8.10155110698632,0.717770034843206,0.717770034843206
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins","Linear",0.25,4.53642987093381,0.282229965156794,0.282229965156794
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins","Linear",0.5,6.34402745085492,0.501742160278746,0.501742160278746
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins","Linear",0.75,5.21460487291156,0.749128919860627,0.749128919860627
+"J01D -> Pseudomonas aeruginosa Carbapenems","Baseline",0.25,3.5765541631009,0.256317689530686,0.256317689530686
+"J01D -> Pseudomonas aeruginosa Carbapenems","Baseline",0.5,5.2416297420467,0.505415162454874,0.505415162454874
+"J01D -> Pseudomonas aeruginosa Carbapenems","Baseline",0.75,5.52321175991526,0.743682310469314,0.743682310469314
+"J01D -> Pseudomonas aeruginosa Carbapenems","Linear",0.25,2.72901545402137,0.23826714801444,0.23826714801444
+"J01D -> Pseudomonas aeruginosa Carbapenems","Linear",0.5,3.70535297978891,0.509025270758123,0.509025270758123
+"J01D -> Pseudomonas aeruginosa Carbapenems","Linear",0.75,3.34524143861644,0.725631768953069,0.725631768953069
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Baseline",0.25,2.99575319948568,0.27536231884058,0.27536231884058
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Baseline",0.5,4.80265041118586,0.547101449275362,0.547101449275362
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Baseline",0.75,4.49655394473492,0.72463768115942,0.72463768115942
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Linear",0.25,2.62921925029671,0.264492753623188,0.264492753623188
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Linear",0.5,3.33366661560429,0.514492753623188,0.514492753623188
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Linear",0.75,2.86348774204235,0.731884057971015,0.731884057971015
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Quadratic",0.25,2.70602178450285,0.268115942028986,0.268115942028986
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Quadratic",0.5,3.32525667707901,0.478260869565217,0.478260869565217
+"J01D -> Pseudomonas aeruginosa Ceftazidime","Quadratic",0.75,2.92676754059234,0.735507246376812,0.735507246376812
+"J01F -> Streptococcus pneumoniae Macrolides","Baseline",0.25,2.79630967192097,0.234817813765182,0.234817813765182
+"J01F -> Streptococcus pneumoniae Macrolides","Baseline",0.5,3.62073166793211,0.51417004048583,0.51417004048583
+"J01F -> Streptococcus pneumoniae Macrolides","Baseline",0.75,3.28454519338566,0.748987854251012,0.748987854251012
+"J01F -> Streptococcus pneumoniae Macrolides","Linear",0.25,2.13997471295248,0.279352226720648,0.279352226720648
+"J01F -> Streptococcus pneumoniae Macrolides","Linear",0.5,2.92752474307438,0.497975708502024,0.497975708502024
+"J01F -> Streptococcus pneumoniae Macrolides","Linear",0.75,2.4925067705074,0.732793522267207,0.732793522267207
+"J01G -> Acinetobacter spp. Aminoglycosides","Baseline",0.25,10.3085153850286,0.241666666666667,0.241666666666667
+"J01G -> Acinetobacter spp. Aminoglycosides","Baseline",0.5,16.6568615223309,0.516666666666667,0.516666666666667
+"J01G -> Acinetobacter spp. Aminoglycosides","Baseline",0.75,11.496500887938,0.741666666666667,0.741666666666667
+"J01G -> Acinetobacter spp. Aminoglycosides","Linear",0.25,9.05950377362658,0.254166666666667,0.254166666666667
+"J01G -> Acinetobacter spp. Aminoglycosides","Linear",0.5,15.7239152836188,0.5125,0.5125
+"J01G -> Acinetobacter spp. Aminoglycosides","Linear",0.75,10.8611385007074,0.745833333333333,0.745833333333333
+"J01G -> Enterococcus faecalis High-level gentamicin","Baseline",0.25,4.09991021781795,0.261538461538462,0.261538461538462
+"J01G -> Enterococcus faecalis High-level gentamicin","Baseline",0.5,6.47368897245499,0.511538461538461,0.511538461538461
+"J01G -> Enterococcus faecalis High-level gentamicin","Baseline",0.75,5.05617098581295,0.707692307692308,0.707692307692308
+"J01G -> Enterococcus faecalis High-level gentamicin","Linear",0.25,4.0389148400664,0.25,0.25
+"J01G -> Enterococcus faecalis High-level gentamicin","Linear",0.5,5.45009946278837,0.515384615384615,0.515384615384615
+"J01G -> Enterococcus faecalis High-level gentamicin","Linear",0.75,4.67547618349903,0.734615384615385,0.734615384615385
+"J01G -> Enterococcus faecium High-level gentamicin","Baseline",0.25,7.43088913785931,0.244,0.244
+"J01G -> Enterococcus faecium High-level gentamicin","Baseline",0.5,9.39693152786725,0.5,0.5
+"J01G -> Enterococcus faecium High-level gentamicin","Baseline",0.75,7.23172523232727,0.748,0.748
+"J01G -> Enterococcus faecium High-level gentamicin","Linear",0.25,7.16588151021986,0.248,0.248
+"J01G -> Enterococcus faecium High-level gentamicin","Linear",0.5,8.34578319482626,0.504,0.504
+"J01G -> Enterococcus faecium High-level gentamicin","Linear",0.75,6.12050665132764,0.752,0.752
+"J01G -> Escherichia coli Aminoglycosides","Baseline",0.25,1.48106134422314,0.268965517241379,0.268965517241379
+"J01G -> Escherichia coli Aminoglycosides","Baseline",0.5,2.22883536828257,0.493103448275862,0.493103448275862
+"J01G -> Escherichia coli Aminoglycosides","Baseline",0.75,2.01308328427599,0.748275862068966,0.748275862068966
+"J01G -> Escherichia coli Aminoglycosides","Linear",0.25,1.37475871021941,0.275862068965517,0.275862068965517
+"J01G -> Escherichia coli Aminoglycosides","Linear",0.5,1.97413234268153,0.486206896551724,0.486206896551724
+"J01G -> Escherichia coli Aminoglycosides","Linear",0.75,1.54040494912549,0.748275862068966,0.748275862068966
+"J01G -> Klebsiella pneumoniae Aminoglycosides","Baseline",0.25,5.51986688728463,0.240418118466899,0.240418118466899
+"J01G -> Klebsiella pneumoniae Aminoglycosides","Baseline",0.5,8.46112884942211,0.526132404181185,0.526132404181185
+"J01G -> Klebsiella pneumoniae Aminoglycosides","Baseline",0.75,7.51050912107497,0.745644599303136,0.745644599303136
+"J01G -> Klebsiella pneumoniae Aminoglycosides","Linear",0.25,4.46966898838755,0.24390243902439,0.24390243902439
+"J01G -> Klebsiella pneumoniae Aminoglycosides","Linear",0.5,6.63498027800893,0.494773519163763,0.494773519163763
+"J01G -> Klebsiella pneumoniae Aminoglycosides","Linear",0.75,5.69503528684154,0.731707317073171,0.731707317073171
+"J01G -> Pseudomonas aeruginosa Aminoglycosides","Baseline",0.25,2.83124683053808,0.251968503937008,0.251968503937008
+"J01G -> Pseudomonas aeruginosa Aminoglycosides","Baseline",0.5,4.80400644048607,0.523622047244094,0.523622047244094
+"J01G -> Pseudomonas aeruginosa Aminoglycosides","Baseline",0.75,5.31027842798401,0.720472440944882,0.720472440944882
+"J01G -> Pseudomonas aeruginosa Aminoglycosides","Linear",0.25,2.45546888829803,0.255905511811024,0.255905511811024
+"J01G -> Pseudomonas aeruginosa Aminoglycosides","Linear",0.5,3.89991102871296,0.515748031496063,0.515748031496063
+"J01G -> Pseudomonas aeruginosa Aminoglycosides","Linear",0.75,3.66210843427147,0.71259842519685,0.71259842519685
+"J01M -> Acinetobacter spp. Fluoroquinolones","Baseline",0.25,11.4716981481349,0.284518828451883,0.284518828451883
+"J01M -> Acinetobacter spp. Fluoroquinolones","Baseline",0.5,18.3751775367878,0.535564853556485,0.535564853556485
+"J01M -> Acinetobacter spp. Fluoroquinolones","Baseline",0.75,11.4646675988248,0.728033472803347,0.728033472803347
+"J01M -> Acinetobacter spp. Fluoroquinolones","Linear",0.25,9.11974080409979,0.251046025104602,0.251046025104602
+"J01M -> Acinetobacter spp. Fluoroquinolones","Linear",0.5,12.2713339409201,0.489539748953975,0.489539748953975
+"J01M -> Acinetobacter spp. Fluoroquinolones","Linear",0.75,11.6668406002467,0.728033472803347,0.728033472803347
+"J01M -> Escherichia coli Fluoroquinolones","Baseline",0.25,2.97555432596399,0.258620689655172,0.258620689655172
+"J01M -> Escherichia coli Fluoroquinolones","Baseline",0.5,4.21243729017035,0.506896551724138,0.506896551724138
+"J01M -> Escherichia coli Fluoroquinolones","Baseline",0.75,3.50975912083893,0.762068965517241,0.762068965517241
+"J01M -> Escherichia coli Fluoroquinolones","Linear",0.25,1.83632061399875,0.244827586206897,0.244827586206897
+"J01M -> Escherichia coli Fluoroquinolones","Linear",0.5,2.48532575488746,0.486206896551724,0.486206896551724
+"J01M -> Escherichia coli Fluoroquinolones","Linear",0.75,2.14194742754364,0.741379310344828,0.741379310344828
+"J01M -> Klebsiella pneumoniae Fluoroquinolones","Baseline",0.25,6.46464664676586,0.233449477351916,0.233449477351916
+"J01M -> Klebsiella pneumoniae Fluoroquinolones","Baseline",0.5,9.37479794857919,0.519163763066202,0.519163763066202
+"J01M -> Klebsiella pneumoniae Fluoroquinolones","Baseline",0.75,7.83301422987438,0.721254355400697,0.721254355400697
+"J01M -> Klebsiella pneumoniae Fluoroquinolones","Linear",0.25,5.33106574574753,0.247386759581882,0.247386759581882
+"J01M -> Klebsiella pneumoniae Fluoroquinolones","Linear",0.5,7.05633333543531,0.477351916376307,0.477351916376307
+"J01M -> Klebsiella pneumoniae Fluoroquinolones","Linear",0.75,5.81078604016352,0.735191637630662,0.735191637630662
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones","Baseline",0.25,3.27526984074966,0.256317689530686,0.256317689530686
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones","Baseline",0.5,5.1562699117765,0.51985559566787,0.51985559566787
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones","Baseline",0.75,5.12593927045332,0.732851985559567,0.732851985559567
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones","Linear",0.25,3.09463381995245,0.245487364620939,0.245487364620939
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones","Linear",0.5,4.3763450161472,0.48014440433213,0.48014440433213
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones","Linear",0.75,3.91839251261477,0.740072202166065,0.740072202166065
+"J01X -> Enterococcus faecalis Vancomycin","Baseline",0.25,0.303004453344232,0,0.374125874125874
+"J01X -> Enterococcus faecalis Vancomycin","Baseline",0.5,0.610408961383624,0.503496503496504,0.503496503496504
+"J01X -> Enterococcus faecalis Vancomycin","Baseline",0.75,0.731976671320618,0.744755244755245,0.744755244755245
+"J01X -> Enterococcus faecalis Vancomycin","Linear",0.25,0.303004453344232,0,0.374125874125874
+"J01X -> Enterococcus faecalis Vancomycin","Linear",0.5,0.724924149713677,0.482517482517482,0.482517482517482
+"J01X -> Enterococcus faecalis Vancomycin","Linear",0.75,0.805209910666647,0.723776223776224,0.723776223776224
+"J01X -> Enterococcus faecium Vancomycin","Baseline",0.25,4.52391958647992,0.267399267399267,0.271062271062271
+"J01X -> Enterococcus faecium Vancomycin","Baseline",0.5,7.90808301779406,0.487179487179487,0.487179487179487
+"J01X -> Enterococcus faecium Vancomycin","Baseline",0.75,6.55176572433348,0.732600732600733,0.732600732600733
+"J01X -> Enterococcus faecium Vancomycin","Linear",0.25,5.50258625070099,0.340659340659341,0.340659340659341
+"J01X -> Enterococcus faecium Vancomycin","Linear",0.5,9.27823866299492,0.483516483516484,0.483516483516484
+"J01X -> Enterococcus faecium Vancomycin","Linear",0.75,7.36171715747084,0.717948717948718,0.717948717948718
