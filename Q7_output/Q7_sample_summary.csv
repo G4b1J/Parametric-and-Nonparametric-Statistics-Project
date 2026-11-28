@@ -1,0 +1,26 @@
+"Pair","rows","countries","min_years_country","max_years_country"
+"J01C -> Enterococcus faecalis Aminopenicillins",283,29,2,11
+"J01C -> Enterococcus faecium Aminopenicillins",271,29,2,11
+"J01C -> Escherichia coli Aminopenicillins",283,29,1,11
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam",276,29,2,11
+"J01C -> Staphylococcus aureus Meticillin (MRSA)",290,29,2,11
+"J01C -> Streptococcus pneumoniae Penicillins",250,29,1,11
+"J01D -> Acinetobacter spp. Carbapenems",241,25,2,11
+"J01D -> Escherichia coli Third-generation cephalosporins",290,29,2,11
+"J01D -> Klebsiella pneumoniae Carbapenems",287,29,2,11
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins",287,29,2,11
+"J01D -> Pseudomonas aeruginosa Carbapenems",277,29,2,11
+"J01D -> Pseudomonas aeruginosa Ceftazidime",276,29,2,11
+"J01F -> Streptococcus pneumoniae Macrolides",247,29,1,11
+"J01G -> Acinetobacter spp. Aminoglycosides",240,25,2,11
+"J01G -> Enterococcus faecalis High-level gentamicin",260,28,2,11
+"J01G -> Enterococcus faecium High-level gentamicin",250,28,2,11
+"J01G -> Escherichia coli Aminoglycosides",290,29,2,11
+"J01G -> Klebsiella pneumoniae Aminoglycosides",287,29,2,11
+"J01G -> Pseudomonas aeruginosa Aminoglycosides",254,29,2,11
+"J01M -> Acinetobacter spp. Fluoroquinolones",239,25,2,11
+"J01M -> Escherichia coli Fluoroquinolones",290,29,2,11
+"J01M -> Klebsiella pneumoniae Fluoroquinolones",287,29,2,11
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones",277,29,2,11
+"J01X -> Enterococcus faecalis Vancomycin",286,29,2,11
+"J01X -> Enterococcus faecium Vancomycin",273,29,2,11

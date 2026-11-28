@@ -1,0 +1,7 @@
+"Pair","tau","loss_linear","loss_quadratic","improvement_pct"
+"J01D -> Klebsiella pneumoniae Carbapenems",0.25,668.339114124242,578.118716197981,13.4991946482858
+"J01D -> Klebsiella pneumoniae Carbapenems",0.5,1096.65574893981,837.004050879927,23.6766823418289
+"J01D -> Klebsiella pneumoniae Carbapenems",0.75,942.02040156914,817.45666128007,13.2230406137257
+"J01D -> Pseudomonas aeruginosa Ceftazidime",0.25,632.794572264085,632.707174382595,0.013811414528675
+"J01D -> Pseudomonas aeruginosa Ceftazidime",0.5,825.016960342354,819.38936675964,0.682118532493992
+"J01D -> Pseudomonas aeruginosa Ceftazidime",0.75,727.596971571984,727.548204713772,0.00670245480901555

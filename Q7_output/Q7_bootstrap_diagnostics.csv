@@ -1,0 +1,26 @@
+"Pair","iterations","invalid_estimates","iterations_with_warnings","warning_pct","total_warnings"
+"J01M -> Acinetobacter spp. Fluoroquinolones",2000,0,1621,81.05,3266
+"J01M -> Escherichia coli Fluoroquinolones",2000,0,1572,78.6,3435
+"J01M -> Klebsiella pneumoniae Fluoroquinolones",2000,0,1613,80.65,3261
+"J01M -> Pseudomonas aeruginosa Fluoroquinolones",2000,0,1596,79.8,3237
+"J01D -> Escherichia coli Third-generation cephalosporins",2000,0,1630,81.5,3550
+"J01D -> Klebsiella pneumoniae Third-generation cephalosporins",2000,0,1599,79.95,3190
+"J01D -> Acinetobacter spp. Carbapenems",2000,0,1593,79.65,3196
+"J01D -> Klebsiella pneumoniae Carbapenems",2000,0,1594,79.7,3119
+"J01D -> Pseudomonas aeruginosa Carbapenems",2000,0,1604,80.2,3176
+"J01D -> Pseudomonas aeruginosa Ceftazidime",2000,0,1596,79.8,3186
+"J01G -> Acinetobacter spp. Aminoglycosides",2000,0,1616,80.8,3308
+"J01G -> Escherichia coli Aminoglycosides",2000,0,1601,80.05,3612
+"J01G -> Klebsiella pneumoniae Aminoglycosides",2000,0,1587,79.35,3208
+"J01G -> Pseudomonas aeruginosa Aminoglycosides",2000,0,1579,78.95,3222
+"J01G -> Enterococcus faecalis High-level gentamicin",2000,0,1619,80.95,3278
+"J01G -> Enterococcus faecium High-level gentamicin",2000,0,1575,78.75,3167
+"J01C -> Escherichia coli Aminopenicillins",2000,0,1641,82.05,3480
+"J01C -> Enterococcus faecalis Aminopenicillins",2000,0,1600,80,3222
+"J01C -> Enterococcus faecium Aminopenicillins",2000,0,1608,80.4,3319
+"J01C -> Pseudomonas aeruginosa PiperacillinTazobactam",2000,0,1603,80.15,3187
+"J01C -> Streptococcus pneumoniae Penicillins",2000,0,1618,80.9,3289
+"J01C -> Staphylococcus aureus Meticillin (MRSA)",2000,0,1560,78,3457
+"J01F -> Streptococcus pneumoniae Macrolides",2000,0,1602,80.1,3250
+"J01X -> Enterococcus faecalis Vancomycin",2000,0,1595,79.75,3247
+"J01X -> Enterococcus faecium Vancomycin",2000,0,1597,79.85,3213
