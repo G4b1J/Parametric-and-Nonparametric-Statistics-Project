@@ -1,0 +1,7 @@
+"Sector","Period","Countries","Mean","SD","Median","Q1","Q3"
+"Community","Pre-COVID",21,17.4,5.33,17.17,13.82,20.74
+"Community","COVID",21,15.26,4.79,15.7,11.5,17.51
+"Community","Post-COVID",21,17.33,4.74,18.62,13.66,20.64
+"Hospital","Pre-COVID",21,1.68,0.36,1.65,1.48,1.9
+"Hospital","COVID",21,1.57,0.35,1.56,1.36,1.79
+"Hospital","Post-COVID",21,1.66,0.41,1.67,1.48,1.89
