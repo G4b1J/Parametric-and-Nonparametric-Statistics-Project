@@ -448,34 +448,8 @@ indicator_kendall <- indicator_period %>%
 indicator_friedman
 indicator_kendall
 
-indicator_wilcoxon <- indicator_period %>%
-  arrange(Indicator, Country, Period) %>%
-  group_by(Indicator) %>%
-  wilcox_test(Mean_value ~ Period, paired = TRUE, p.adjust.method = "holm")
-
-indicator_wilcoxon
-
-p_indicators <- ggplot(indicator_period, aes(x = Period, y = Mean_value)) +
-  geom_line(aes(group = Country), alpha = 0.2, colour = "grey45") +
-  geom_boxplot(width = 0.45, outlier.shape = NA, alpha = 0.6, fill = "#1F5A85") +
-  facet_wrap(
-    ~ Indicator,
-    scales = "free_y",
-    labeller = as_labeller(c(
-      community_broad_to_narrow_ratio = "Community: broad- to narrow-spectrum ratio",
-      hospital_broad_spectrum_pct = "Hospital: broad-spectrum antibacterials (%)"
-    ))
-  ) +
-  scale_y_log10() +
-  labs(
-    title = "Antibiotic-use quality indicators across COVID-19 periods",
-    subtitle = "Country-level period means (log scale); lines connect countries",
-    x = NULL,
-    y = "Indicator value (log scale)"
-  ) +
-  theme_minimal(base_size = 11)
-
-ggsave("Q3_output/Figure_4.3.4_quality_indicators.png", p_indicators, width = 9, height = 4.5, dpi = 300)
+# As in 4.2, pairwise post-hoc tests are only performed after a
+# significant Friedman test; neither indicator reached p < 0.05.
 
 
 # ============================================================
@@ -515,6 +489,5 @@ cat("\nPAIRED T-TESTS AND WILCOXON SIGNED-RANK TESTS\n"); print(sector_compariso
 cat("\nSPEARMAN CORRELATIONS\n"); print(spearman_results)
 cat("\nKERNEL DENSITY SUMMARY\n"); print(kde_summary)
 cat("\nQUALITY INDICATORS: FRIEDMAN\n"); print(indicator_friedman); print(indicator_kendall)
-cat("\nQUALITY INDICATORS: PAIRED WILCOXON (HOLM)\n"); print(indicator_wilcoxon)
 cat("\nSENSITIVITY: SECTOR COMPARISON\n"); print(sensitivity_comparison, width = Inf)
 sink()

@@ -64,17 +64,6 @@ QUALITY INDICATORS: FRIEDMAN
 1 community_broad_to_narrow_ratio Mean_value    25  0.0112 Kendall W small    
 2 hospital_broad_spectrum_pct     Mean_value    21  0.111  Kendall W small    
 
-QUALITY INDICATORS: PAIRED WILCOXON (HOLM)
-# A tibble: 6 x 10
-  Indicator .y.   group1 group2    n1    n2 statistic      p  p.adj p.adj.signif
-* <chr>     <chr> <chr>  <chr>  <int> <int>     <dbl>  <dbl>  <dbl> <chr>       
-1 communit~ Mean~ Pre-C~ COVID     25    25       114 0.200  0.375  ns          
-2 communit~ Mean~ Pre-C~ Post-~    25    25       111 0.173  0.375  ns          
-3 communit~ Mean~ COVID  Post-~    25    25       105 0.125  0.375  ns          
-4 hospital~ Mean~ Pre-C~ COVID     21    21        45 0.0127 0.0381 *           
-5 hospital~ Mean~ Pre-C~ Post-~    21    21        64 0.0760 0.152  ns          
-6 hospital~ Mean~ COVID  Post-~    21    21       162 0.111  0.152  ns          
-
 SENSITIVITY: SECTOR COMPARISON
 # A tibble: 3 x 16
   Contrast                Countries Mean_community Mean_hospital Mean_difference
