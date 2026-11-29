@@ -44,11 +44,6 @@ indicators <- readRDS("data/indicators_final.rds") %>%
 # 2. ANALYTICAL SAMPLES
 # ============================================================
 
-# Primary sample: complete annual observations in both sectors
-# for all 12 years, consistent with the primary sample in 4.2.
-# Sensitivity sample: at least one year with both sectors
-# reported in every period.
-
 years_per_country <- consumption %>%
   select(Country, Year, Period, Sector, Consumption) %>%
   pivot_wider(names_from = Sector, values_from = Consumption) %>%
@@ -68,7 +63,6 @@ sensitivity_countries <- years_per_country %>%
 length(primary_countries)
 length(sensitivity_countries)
 
-# Countries in the sensitivity sample only
 setdiff(sensitivity_countries, primary_countries)
 
 
@@ -99,10 +93,6 @@ consumption_period <- period_means(primary_countries)
 # 4. RELATIVE CHANGES BETWEEN PERIODS
 # ============================================================
 
-# Community consumption is about ten times hospital consumption,
-# so the sectors are compared on relative (%) change within
-# each country, not on absolute DDD.
-
 relative_changes <- function(period_data) {
   period_data %>%
     pivot_wider(names_from = Period, values_from = Mean_consumption) %>%
@@ -121,8 +111,6 @@ relative_changes <- function(period_data) {
 
 changes <- relative_changes(consumption_period)
 
-# Paired data: one row per country and contrast.
-# Difference = community change minus hospital change.
 paired_changes <- changes %>%
   pivot_wider(names_from = Sector, values_from = Change_pct) %>%
   mutate(Difference = Community - Hospital)
@@ -171,10 +159,6 @@ descriptive_changes
 # ============================================================
 # 6. ASSUMPTION CHECKS
 # ============================================================
-
-# Paired t-test assumes the community-minus-hospital differences
-# are approximately normal. Independence between countries is a
-# design assumption, not tested here.
 
 # ------------------------------------------------------------
 # 6A. Shapiro-Wilk tests of paired differences
@@ -232,11 +216,6 @@ ggsave("Q3_output/Figure_4.3.1_qq_plots.png", p_qq, width = 9, height = 3.8, dpi
 # 7. POINT ESTIMATES, CONFIDENCE INTERVALS AND TESTS
 # ============================================================
 
-# H0: the mean (median) relative change is the same in both
-#     sectors, i.e. the community-minus-hospital difference is 0.
-# H1: the difference is not 0.
-# Holm adjustment across the three period contrasts.
-
 compare_sectors <- function(paired_data) {
   paired_data %>%
     group_by(Contrast) %>%
@@ -245,15 +224,12 @@ compare_sectors <- function(paired_data) {
       Mean_community = mean(Community),
       Mean_hospital = mean(Hospital),
       
-      # Parametric: paired t-test, mean difference and 95% CI
       Mean_difference = mean(Difference),
       t_CI_lower = t.test(Community, Hospital, paired = TRUE)$conf.int[1],
       t_CI_upper = t.test(Community, Hospital, paired = TRUE)$conf.int[2],
       t = t.test(Community, Hospital, paired = TRUE)$statistic,
       t_p = t.test(Community, Hospital, paired = TRUE)$p.value,
       
-      # Nonparametric: Wilcoxon signed-rank test and
-      # Hodges-Lehmann estimate of the median difference
       HL_estimate = wilcox.test(Community, Hospital, paired = TRUE,
                                 conf.int = TRUE, exact = FALSE)$estimate,
       HL_CI_lower = wilcox.test(Community, Hospital, paired = TRUE,
@@ -283,10 +259,6 @@ sector_comparison %>%
 # 8. SPEARMAN CORRELATION BETWEEN SECTOR CHANGES
 # ============================================================
 
-# Did countries with a larger community change also have a
-# larger hospital change?
-# H0: rho = 0; H1: rho != 0.
-
 spearman_results <- paired_changes %>%
   group_by(Contrast) %>%
   summarise(
@@ -307,9 +279,6 @@ spearman_results
 # ============================================================
 # 9. NONPARAMETRIC ESTIMATION: KERNEL DENSITY
 # ============================================================
-
-# Gaussian kernel density of country-level relative change,
-# by sector. Bandwidth: Sheather-Jones plug-in.
 
 kde_data <- changes %>%
   filter(Contrast %in% c("pre_to_covid", "covid_to_post"))
@@ -402,12 +371,6 @@ ggsave("Q3_output/Figure_4.3.3_indexed_trajectories.png", p_index, width = 7.5, 
 # 11. QUALITY INDICATORS
 # ============================================================
 
-# Hospital: % broad-spectrum antibacterials in hospital use.
-# Community: ratio of broad- to narrow-spectrum consumption.
-# Both are skewed (e.g. Hungary community ratio 97.9 in 2023),
-# so rank-based methods are used.
-# H0: the indicator does not differ across the three periods.
-
 indicator_period <- indicators %>%
   filter(!is.na(Value)) %>%
   group_by(Indicator, Country, Period) %>%
@@ -447,9 +410,6 @@ indicator_kendall <- indicator_period %>%
 
 indicator_friedman
 indicator_kendall
-
-# As in 4.2, pairwise post-hoc tests are only performed after a
-# significant Friedman test; neither indicator reached p < 0.05.
 
 
 # ============================================================
