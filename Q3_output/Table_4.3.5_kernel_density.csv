@@ -1,0 +1,5 @@
+"Contrast","Sector","Bandwidth","Mode","Median"
+"COVID vs Pre-COVID","Community",2.95,-13.44,-12.98
+"COVID vs Pre-COVID","Hospital",3.95,-10.12,-7.51
+"Post-COVID vs COVID","Community",4.47,14.45,14.36
+"Post-COVID vs COVID","Hospital",3.04,3.91,5.49

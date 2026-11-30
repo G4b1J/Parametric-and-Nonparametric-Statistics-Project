@@ -1,0 +1,7 @@
+"Contrast","Sector","Countries","Mean","SD","Median","Q1","Q3","Countries_decreasing"
+"COVID vs Pre-COVID","Community",21,-11.89,10.94,-12.98,-16.1,-9.78,20
+"COVID vs Pre-COVID","Hospital",21,-6.32,11.18,-7.51,-12.41,-1.24,17
+"Post-COVID vs COVID","Community",21,14.85,8.44,14.36,11.25,19.28,1
+"Post-COVID vs COVID","Hospital",21,6.07,8.94,5.49,1.73,13.05,4
+"Post-COVID vs Pre-COVID","Community",21,0.87,11.52,-2.05,-5.69,11.6,12
+"Post-COVID vs Pre-COVID","Hospital",21,-0.54,14.11,1.21,-6.34,7.51,10
