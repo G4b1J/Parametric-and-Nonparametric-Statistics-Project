@@ -1,7 +1,7 @@
 # ============================================================
-# 5. AMR trends, 2014–2025
+# 05. ANTIMICROBIAL RESISTANCE TRENDS
+# EU/EEA countries, 2014–2025
 # ============================================================
-
 
 library(dplyr)
 library(tidyr)
@@ -11,112 +11,127 @@ library(rstatix)
 library(glmmTMB)
 library(emmeans)
 library(purrr)
+library(DHARMa)
 library(gt)
 
+period_levels <- c("Pre-COVID", "COVID", "Post-COVID")
+
 
 # ============================================================
-# DATA PREPARATION AND QUALITY CHECKS
+# PART A. DATA PREPARATION
 # ============================================================
-
 
 # ------------------------------------------------------------
-# 1. Load data
+# 1. Load and select AMR observations
 # ------------------------------------------------------------
 
 amr <- readRDS("data/resistance_final.rds")
 
-
-# ------------------------------------------------------------
-# 2. Define periods and bacterial-antibiotic phenotypes
-# ------------------------------------------------------------
-
 amr_analysis <- amr %>%
-  filter(Year >= 2014, Year <= 2025) %>%
+  filter(Year %in% 2014:2025) %>%
   mutate(
     Period = case_when(
       Year %in% 2014:2019 ~ "Pre-COVID",
       Year %in% 2020:2022 ~ "COVID",
       Year %in% 2023:2025 ~ "Post-COVID"
     ),
-    Period = factor(
-      Period,
-      levels = c("Pre-COVID", "COVID", "Post-COVID")
-    ),
+    Period = factor(Period, levels = period_levels),
     Phenotype = paste(Bacteria, Antibiotic, sep = " | ")
   )
 
-
-# ------------------------------------------------------------
-# 3. Dataset structure
-# ------------------------------------------------------------
-
-dim(amr_analysis)
-
-n_distinct(amr_analysis$Country)
-
-n_distinct(amr_analysis$Bacteria)
-
-n_distinct(amr_analysis$Phenotype)
-
-range(amr_analysis$Year)
+glimpse(amr_analysis)
 
 
 # ------------------------------------------------------------
-# 4. Check duplicate Country × Year × Phenotype records
+# 2. Data quality assessment
 # ------------------------------------------------------------
+
+# Check duplicate country-year-phenotype observations.
 
 qc_duplicates <- amr_analysis %>%
-  count(Country, Year, Phenotype, name = "n") %>%
+  count(Country, Year, Phenotype) %>%
   filter(n > 1)
 
 qc_duplicates
 
+stopifnot(nrow(qc_duplicates) == 0L)
 
-# ------------------------------------------------------------
-# 5. Check missing values in isolate counts
-# ------------------------------------------------------------
+
+# Assess missing values in isolate counts and identifiers.
 
 qc_missing <- amr_analysis %>%
   summarise(
     n_rows = n(),
     missing_R_n = sum(is.na(R_n)),
-    missing_N_tested = sum(is.na(N_tested))
+    missing_N_tested = sum(is.na(N_tested)),
+    missing_identifiers = sum(
+      is.na(Country) |
+        is.na(Bacteria) |
+        is.na(Antibiotic)
+    )
   )
 
 qc_missing
 
 
-# ------------------------------------------------------------
-# 6. Check count consistency
-# ------------------------------------------------------------
+# Check consistency of resistant and tested isolate counts.
 
 qc_invalid_counts <- amr_analysis %>%
   filter(
     R_n < 0 |
       N_tested <= 0 |
-      R_n > N_tested
+      R_n > N_tested |
+      R_n != floor(R_n) |
+      N_tested != floor(N_tested)
   )
 
 qc_invalid_counts
 
 
-# ------------------------------------------------------------
-# 7. Recalculate AMR percentages from isolate counts
-# ------------------------------------------------------------
+# Retain valid isolate counts and recalculate resistance
+# percentages. Zero resistant isolates are valid observations.
 
 amr_analysis <- amr_analysis %>%
+  filter(
+    !is.na(Country),
+    !is.na(Bacteria),
+    !is.na(Antibiotic),
+    is.finite(R_n),
+    is.finite(N_tested),
+    R_n >= 0,
+    N_tested > 0,
+    R_n <= N_tested,
+    R_n == floor(R_n),
+    N_tested == floor(N_tested)
+  ) %>%
   mutate(
     R_pct_analysis = 100 * R_n / N_tested
   )
 
 
-# ============================================================
-# COVERAGE AND DESCRIPTIVE ANALYSIS
-# ============================================================
+# Describe the analytical dataset.
+
+amr_dataset_summary <- amr_analysis %>%
+  summarise(
+    n_observations = n(),
+    n_countries = n_distinct(Country),
+    n_bacteria = n_distinct(Bacteria),
+    n_phenotypes = n_distinct(Phenotype),
+    n_below_30 = sum(N_tested < 30),
+    first_year = min(Year),
+    last_year = max(Year)
+  )
+
+amr_dataset_summary
+
+
+# Valid observations with small isolate counts are retained.
+# The final count-based models incorporate the number of
+# tested isolates directly.
 
 
 # ------------------------------------------------------------
-# 8. Coverage by phenotype
+# 3. Data coverage by phenotype
 # ------------------------------------------------------------
 
 phenotype_coverage <- amr_analysis %>%
@@ -129,17 +144,10 @@ phenotype_coverage <- amr_analysis %>%
     last_year = max(Year),
     .groups = "drop"
   ) %>%
-  arrange(
-    desc(n_countries),
-    desc(n_years)
-  )
+  arrange(desc(n_countries), desc(n_years))
 
-phenotype_coverage
+print(phenotype_coverage, n = Inf)
 
-
-# ------------------------------------------------------------
-# 9. Coverage by phenotype and study period
-# ------------------------------------------------------------
 
 phenotype_period_coverage <- amr_analysis %>%
   group_by(Phenotype, Period) %>%
@@ -150,46 +158,31 @@ phenotype_period_coverage <- amr_analysis %>%
     .groups = "drop"
   )
 
-phenotype_period_coverage
+print(phenotype_period_coverage, n = Inf)
 
 
-# ------------------------------------------------------------
-# 10. Number of observed years per country and period
-# ------------------------------------------------------------
-
-country_period_coverage <- amr_analysis %>%
-  group_by(Phenotype, Country, Period) %>%
-  summarise(
-    years_available = n_distinct(Year),
-    .groups = "drop"
-  )
-
-country_period_coverage
-
+# ============================================================
+# PART B. DESCRIPTIVE ANALYSIS
+# ============================================================
 
 # ------------------------------------------------------------
-# 11. Annual AMR descriptive statistics by phenotype
+# 4. Annual resistance by phenotype
 # ------------------------------------------------------------
 
 annual_amr_summary <- amr_analysis %>%
   group_by(Phenotype, Year) %>%
   summarise(
     n_countries = n_distinct(Country),
-    
     median_R_pct = median(R_pct_analysis),
     Q1_R_pct = quantile(R_pct_analysis, 0.25),
     Q3_R_pct = quantile(R_pct_analysis, 0.75),
-    
     mean_R_pct = mean(R_pct_analysis),
     SD_R_pct = sd(R_pct_analysis),
-    
     min_R_pct = min(R_pct_analysis),
     max_R_pct = max(R_pct_analysis),
-    
     total_R_n = sum(R_n),
     total_N_tested = sum(N_tested),
     pooled_R_pct = 100 * total_R_n / total_N_tested,
-    
     .groups = "drop"
   ) %>%
   arrange(Phenotype, Year)
@@ -198,8 +191,10 @@ annual_amr_summary
 
 
 # ------------------------------------------------------------
-# 12. Change in annual median resistance, 2014 to 2025
+# 5. Changes in annual median resistance, 2014–2025
 # ------------------------------------------------------------
+
+# Absolute changes are expressed in percentage points.
 
 phenotype_change_2014_2025 <- annual_amr_summary %>%
   filter(Year %in% c(2014, 2025)) %>%
@@ -218,25 +213,19 @@ phenotype_change_2014_2025 <- annual_amr_summary %>%
   ) %>%
   arrange(desc(abs(absolute_change)))
 
-phenotype_change_2014_2025
+print(phenotype_change_2014_2025, n = Inf)
 
 
-# ============================================================
-# MAIN DESCRIPTIVE FIGURE: ANNUAL TRENDS BY BACTERIUM
-# ============================================================
+# ------------------------------------------------------------
+# 6. Annual descriptive resistance index by bacterium
+# ------------------------------------------------------------
 
-# A bacterium may have several antibiotic resistance phenotypes.
-# To avoid adding counts from different susceptibility tests,
-# first calculate the median phenotype-level resistance within
-# each country and year, then summarize across countries.
+# Several resistance phenotypes may be available for the
+# same bacterium. Their isolate counts are not pooled because
+# susceptibility tests may involve overlapping isolates.
 #
-# This is a descriptive index, not an overall bacterium-level
-# resistance probability or a phenotype-level model estimate.
-
-
-# ------------------------------------------------------------
-# 13. Country-year resistance index for each bacterium
-# ------------------------------------------------------------
+# First calculate the median resistance across phenotypes
+# within each country and year, then summarise across countries.
 
 bacteria_annual_country <- amr_analysis %>%
   group_by(Bacteria, Country, Year) %>%
@@ -246,73 +235,57 @@ bacteria_annual_country <- amr_analysis %>%
     .groups = "drop"
   )
 
-bacteria_annual_country
-
-
-# ------------------------------------------------------------
-# 14. Annual country-level median and IQR by bacterium
-# ------------------------------------------------------------
 
 bacteria_annual_summary <- bacteria_annual_country %>%
   group_by(Bacteria, Year) %>%
   summarise(
     n_countries = n_distinct(Country),
-    
     median_R_pct = median(resistance_index),
     Q1_R_pct = quantile(resistance_index, 0.25),
     Q3_R_pct = quantile(resistance_index, 0.75),
-    
     median_n_phenotypes = median(n_phenotypes),
-    
     .groups = "drop"
   )
 
 bacteria_annual_summary
 
 
-# ------------------------------------------------------------
-# 15. Annual AMR overview by bacterium
-# ------------------------------------------------------------
+# The resulting index is a descriptive summary rather than
+# a pooled bacterium-level resistance probability.
+# Changes in country and phenotype coverage may affect
+# the observed temporal patterns.
 
 bacteria_annual_plot <- ggplot(
   bacteria_annual_summary,
-  aes(
-    x = Year,
-    y = median_R_pct
-  )
+  aes(x = Year, y = median_R_pct)
 ) +
   geom_ribbon(
-    aes(
-      ymin = Q1_R_pct,
-      ymax = Q3_R_pct
-    ),
+    aes(ymin = Q1_R_pct, ymax = Q3_R_pct),
     fill = "grey75",
     alpha = 0.55
   ) +
   geom_line(
     linewidth = 0.8,
-    color = "black"
+    colour = "black"
   ) +
   geom_point(
     size = 1.7,
-    color = "black"
+    colour = "black"
   ) +
   facet_wrap(
     ~ Bacteria,
     scales = "free_y",
     ncol = 2
   ) +
-  scale_x_continuous(
-    breaks = 2014:2025
-  ) +
+  scale_x_continuous(breaks = 2014:2025) +
   labs(
     title = "Annual AMR patterns by bacterium in European countries, 2014–2025",
-    subtitle = "Country-level medians and interquartile ranges of within-country phenotype medians",
+    subtitle = "Across-country median and IQR of within-country phenotype medians",
     x = NULL,
     y = "Resistance summary (%)",
-    caption = "Descriptive summary across available resistance phenotypes."
+    caption = "Shaded bands represent interquartile ranges, not confidence intervals."
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 11) +
   theme(
     strip.text = element_text(
       size = 9,
@@ -323,7 +296,7 @@ bacteria_annual_plot <- ggplot(
       hjust = 1,
       size = 8
     ),
-    panel.spacing = grid::unit(1.0, "lines"),
+    panel.spacing = grid::unit(1, "lines"),
     plot.caption = element_text(
       size = 8,
       hjust = 0
@@ -332,19 +305,19 @@ bacteria_annual_plot <- ggplot(
 
 bacteria_annual_plot
 
-# ============================================================
-# PERIOD-LEVEL DESCRIPTIVES
-# ============================================================
-
 
 # ------------------------------------------------------------
-# 16. Aggregate resistant/tested counts within country-period
-#     for each phenotype
+# 7. Aggregate isolate counts within study periods
 # ------------------------------------------------------------
+
+# Resistance percentages within each country and period
+# are calculated from the summed resistant and tested counts.
 
 amr_period <- amr_analysis %>%
   group_by(
     Phenotype,
+    Bacteria,
+    Antibiotic,
     Country,
     Period
   ) %>%
@@ -361,34 +334,43 @@ amr_period <- amr_analysis %>%
 amr_period
 
 
+# Assess annual coverage within country-period observations.
+
+country_period_coverage <- amr_period %>%
+  count(
+    Period,
+    years_available,
+    name = "n_country_phenotype_observations"
+  )
+
+country_period_coverage
+
+
 # ------------------------------------------------------------
-# 17. Period-level summary by phenotype
+# 8. Period-level descriptive statistics
 # ------------------------------------------------------------
 
 period_amr_summary <- amr_period %>%
   group_by(
     Phenotype,
+    Bacteria,
+    Antibiotic,
     Period
   ) %>%
   summarise(
     n_countries = n_distinct(Country),
-    
     median_R_pct = median(R_pct_period),
     Q1_R_pct = quantile(R_pct_period, 0.25),
     Q3_R_pct = quantile(R_pct_period, 0.75),
-    
     mean_R_pct = mean(R_pct_period),
     SD_R_pct = sd(R_pct_period),
-    
     .groups = "drop"
   )
 
 period_amr_summary
 
 
-# ------------------------------------------------------------
-# 18. Descriptive changes between periods
-# ------------------------------------------------------------
+# Calculate differences between period-specific medians.
 
 period_amr_change <- period_amr_summary %>%
   select(
@@ -407,47 +389,20 @@ period_amr_change <- period_amr_summary %>%
   ) %>%
   arrange(desc(abs(Pre_to_Post)))
 
-period_amr_change
+print(period_amr_change, n = Inf, width = Inf)
 
 
 # ------------------------------------------------------------
-# 19. Optional descriptive figure by bacterium and antibiotic
-#     Suitable for appendix
+# 9. Resistance patterns by bacterium and antibiotic group
 # ------------------------------------------------------------
-
-bacteria_antibiotic_summary <- amr_analysis %>%
-  group_by(
-    Bacteria,
-    Antibiotic,
-    Country,
-    Period
-  ) %>%
-  summarise(
-    R_n_period = sum(R_n),
-    N_tested_period = sum(N_tested),
-    .groups = "drop"
-  ) %>%
-  mutate(
-    R_pct_period = 100 * R_n_period / N_tested_period
-  ) %>%
-  group_by(
-    Bacteria,
-    Antibiotic,
-    Period
-  ) %>%
-  summarise(
-    n_countries = n_distinct(Country),
-    median_R_pct = median(R_pct_period),
-    .groups = "drop"
-  )
 
 bacteria_antibiotic_plot <- ggplot(
-  bacteria_antibiotic_summary,
+  period_amr_summary,
   aes(
     x = Period,
     y = median_R_pct,
     group = Antibiotic,
-    color = Antibiotic
+    colour = Antibiotic
   )
 ) +
   geom_line(linewidth = 1) +
@@ -461,9 +416,9 @@ bacteria_antibiotic_plot <- ggplot(
     subtitle = "Median country-level resistance across study periods",
     x = NULL,
     y = "Median resistance (%)",
-    color = "Antibiotic group"
+    colour = "Antibiotic group"
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 11) +
   theme(
     strip.text = element_text(size = 9),
     legend.position = "bottom",
@@ -474,19 +429,17 @@ bacteria_antibiotic_plot
 
 
 # ============================================================
-# METHOD SELECTION: CANDIDATE 1 - REPEATED-MEASURES ANOVA
+# PART C. METHOD SELECTION
 # ============================================================
 
-# Country-level phenotype percentages are explored as a
-# possible repeated-measures outcome.
-#
-# Normality and outlier diagnostics inform method choice.
-# Shapiro-Wilk results alone do not prove RM-ANOVA invalid.
-
-
 # ------------------------------------------------------------
-# 20. Complete repeated-measures samples by phenotype
+# 10. Explore a repeated-measures approach
 # ------------------------------------------------------------
+
+# Repeated-measures ANOVA is initially considered for
+# comparing country-level resistance percentages.
+# Countries must have observations in all three periods
+# for the paired diagnostics.
 
 amr_period_wide <- amr_period %>%
   select(
@@ -499,11 +452,12 @@ amr_period_wide <- amr_period %>%
     names_from = Period,
     values_from = R_pct_period
   ) %>%
-  filter(
-    !is.na(`Pre-COVID`),
-    !is.na(COVID),
-    !is.na(`Post-COVID`)
+  drop_na(
+    `Pre-COVID`,
+    COVID,
+    `Post-COVID`
   )
+
 
 phenotype_complete_n <- amr_period_wide %>%
   count(
@@ -511,104 +465,71 @@ phenotype_complete_n <- amr_period_wide %>%
     name = "n_countries"
   )
 
-phenotype_complete_n
+print(phenotype_complete_n, n = Inf)
 
 
-# ------------------------------------------------------------
-# 21. Within-country differences between study periods
-# ------------------------------------------------------------
+# Calculate within-country differences between periods.
 
 amr_differences_long <- amr_period_wide %>%
-  mutate(
+  transmute(
+    Phenotype,
+    Country,
     COVID_minus_Pre = COVID - `Pre-COVID`,
     Post_minus_COVID = `Post-COVID` - COVID,
     Post_minus_Pre = `Post-COVID` - `Pre-COVID`
   ) %>%
-  select(
-    Phenotype,
-    Country,
-    COVID_minus_Pre,
-    Post_minus_COVID,
-    Post_minus_Pre
-  ) %>%
   pivot_longer(
-    cols = c(
-      COVID_minus_Pre,
-      Post_minus_COVID,
-      Post_minus_Pre
-    ),
+    cols = -c(Phenotype, Country),
     names_to = "Contrast",
     values_to = "Difference"
+  ) %>%
+  mutate(
+    Contrast = factor(
+      Contrast,
+      levels = c(
+        "COVID_minus_Pre",
+        "Post_minus_COVID",
+        "Post_minus_Pre"
+      ),
+      labels = c(
+        "COVID minus Pre-COVID",
+        "Post-COVID minus COVID",
+        "Post-COVID minus Pre-COVID"
+      )
+    )
   )
-
-amr_differences_long
 
 
 # ------------------------------------------------------------
-# 22. Shapiro-Wilk diagnostics of paired differences
+# 11. Normality and outlier diagnostics
 # ------------------------------------------------------------
 
 amr_normality <- amr_differences_long %>%
-  group_by(
-    Phenotype,
-    Contrast
-  ) %>%
+  group_by(Phenotype, Contrast) %>%
   summarise(
     n_countries = n(),
-    
-    shapiro_p = if (
-      n() >= 3 &&
-      n_distinct(Difference) >= 2
-    ) {
-      shapiro.test(Difference)$p.value
-    } else {
-      NA_real_
-    },
-    
+    shapiro_p = shapiro.test(Difference)$p.value,
     .groups = "drop"
   )
 
-amr_normality
+print(amr_normality, n = Inf)
 
-
-# ------------------------------------------------------------
-# 23. Outlier diagnostics of paired differences
-# ------------------------------------------------------------
 
 amr_outliers <- amr_differences_long %>%
-  group_by(
-    Phenotype,
-    Contrast
-  ) %>%
-  rstatix::identify_outliers(Difference)
+  group_by(Phenotype, Contrast) %>%
+  rstatix::identify_outliers(Difference) %>%
+  ungroup()
 
 amr_outliers
 
 
-# ------------------------------------------------------------
-# 24. Diagnostic summary across phenotypes
-# ------------------------------------------------------------
+# Summarise normality and outlier diagnostics by phenotype.
 
 rm_anova_diagnostics <- amr_normality %>%
   group_by(Phenotype) %>%
   summarise(
-    n_non_normal = sum(
-      shapiro_p < 0.05,
-      na.rm = TRUE
-    ),
-    
-    n_unavailable_shapiro = sum(
-      is.na(shapiro_p)
-    ),
-    
-    min_shapiro_p = if (
-      all(is.na(shapiro_p))
-    ) {
-      NA_real_
-    } else {
-      min(shapiro_p, na.rm = TRUE)
-    },
-    
+    n_non_normal = sum(shapiro_p < 0.05),
+    min_shapiro_p = min(shapiro_p),
     .groups = "drop"
   ) %>%
   left_join(
@@ -626,12 +547,29 @@ rm_anova_diagnostics <- amr_normality %>%
     n_extreme = replace_na(n_extreme, 0L)
   )
 
-rm_anova_diagnostics
+print(rm_anova_diagnostics, n = Inf)
+
+
+# Overall diagnostic summary.
+
+rm_anova_summary <- rm_anova_diagnostics %>%
+  summarise(
+    n_phenotypes = n(),
+    n_non_normal_contrasts = sum(n_non_normal),
+    n_affected_phenotypes = sum(n_non_normal > 0),
+    n_outliers = sum(n_outliers),
+    n_extreme = sum(n_extreme)
+  )
+
+rm_anova_summary
 
 
 # ------------------------------------------------------------
-# 25. Illustrative Q-Q plots for selected phenotypes
+# 12. Illustrative Q-Q plots
 # ------------------------------------------------------------
+
+# Selected phenotypes illustrate the distributional
+# characteristics of within-country period differences.
 
 qq_phenotypes <- c(
   "Klebsiella pneumoniae | Carbapenems",
@@ -639,13 +577,10 @@ qq_phenotypes <- c(
   "Staphylococcus aureus | Meticillin (MRSA)"
 )
 
+
 amr_qq_plot <- amr_differences_long %>%
-  filter(
-    Phenotype %in% qq_phenotypes
-  ) %>%
-  ggplot(
-    aes(sample = Difference)
-  ) +
+  filter(Phenotype %in% qq_phenotypes) %>%
+  ggplot(aes(sample = Difference)) +
   stat_qq(size = 1.1) +
   stat_qq_line() +
   facet_grid(
@@ -657,7 +592,7 @@ amr_qq_plot <- amr_differences_long %>%
     x = "Theoretical quantiles",
     y = "Sample quantiles"
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 11) +
   theme(
     strip.text.y = element_text(size = 8)
   )
@@ -665,87 +600,65 @@ amr_qq_plot <- amr_differences_long %>%
 amr_qq_plot
 
 
-# Decision:
+# A percentage-based repeated-measures analysis may be
+# affected by distributional deviations and outlying differences.
 #
-# Normality and outlier diagnostics indicate that RM-ANOVA
-# is not an attractive primary method for these percentages.
-#
-# Count-based models also preserve the actual number of
-# resistant and tested isolates.
-
-
-# ============================================================
-# METHOD SELECTION: CANDIDATE 2 - BINOMIAL MODEL
-# ============================================================
+# More importantly, resistance percentages are based on
+# different numbers of tested isolates. A count-based model
+# preserves this denominator information and allows
+# incomplete country coverage.
 
 
 # ------------------------------------------------------------
-# 26. Pearson dispersion diagnostic for a binomial GLM
+# 13. Assess extra-binomial variation
 # ------------------------------------------------------------
 
-check_overdispersion <- function(model) {
-  
-  pearson_chisq <- sum(
-    residuals(
-      model,
-      type = "pearson"
-    )^2
-  )
-  
-  residual_df <- df.residual(model)
-  
-  tibble(
-    pearson_chisq = pearson_chisq,
-    df = residual_df,
-    
-    dispersion = pearson_chisq / residual_df,
-    
-    p = pchisq(
-      pearson_chisq,
-      residual_df,
-      lower.tail = FALSE
-    )
-  )
-}
-
-
-# ------------------------------------------------------------
-# 27. Test binomial overdispersion by phenotype
-# ------------------------------------------------------------
+# Preliminary binomial GLMs include country and period
+# as fixed effects. Pearson dispersion is assessed
+# separately for each phenotype.
 
 phenotype_overdispersion <- amr_period %>%
   group_by(Phenotype) %>%
   group_modify(~ {
     
-    binomial_model <- glm(
+    model <- glm(
       cbind(
         R_n_period,
         N_tested_period - R_n_period
       ) ~ Country + Period,
-      
       family = binomial(link = "logit"),
       data = .x
     )
     
-    check_overdispersion(binomial_model)
+    pearson_chisq <- sum(
+      residuals(model, type = "pearson")^2
+    )
+    
+    df <- df.residual(model)
+    
+    tibble(
+      pearson_chisq = pearson_chisq,
+      df = df,
+      dispersion = pearson_chisq / df,
+      p = pchisq(
+        pearson_chisq,
+        df,
+        lower.tail = FALSE
+      )
+    )
     
   }) %>%
   ungroup() %>%
   arrange(desc(dispersion))
 
-phenotype_overdispersion
+print(phenotype_overdispersion, n = Inf)
 
-
-# ------------------------------------------------------------
-# 28. Summary of overdispersion diagnostics
-# ------------------------------------------------------------
 
 phenotype_overdispersion_summary <- phenotype_overdispersion %>%
   summarise(
     min_dispersion = min(dispersion),
     median_dispersion = median(dispersion),
     max_dispersion = max(dispersion),
-    
     n_above_1_5 = sum(dispersion > 1.5),
     n_above_2 = sum(dispersion > 2)
   )
@@ -753,34 +666,32 @@ phenotype_overdispersion_summary <- phenotype_overdispersion %>%
 phenotype_overdispersion_summary
 
 
-# Decision:
-#
-# Strong overdispersion makes ordinary binomial GLM
-# likelihood-based inference unsuitable.
-#
-# A beta-binomial model is used to allow extra-binomial
-# variation, with country included as a random intercept.
+# The beta-binomial distribution is considered to account
+# for extra-binomial variation, with a country random
+# intercept to account for repeated country observations.
 
 
 # ============================================================
-# FINAL INFERENCE: BETA-BINOMIAL MIXED MODELS
+# PART D. BETA-BINOMIAL MIXED MODELS
 # ============================================================
 
-# H0: The three study periods have equal resistance probability.
-# H1: At least one period differs.
+# ------------------------------------------------------------
+# 14. Fit null and period-effect models
+# ------------------------------------------------------------
+
+# Models are fitted separately for each resistance phenotype.
 #
-# Models are fitted separately for each bacterial-antibiotic
-# phenotype, with country as a random intercept.
-
-
-# ------------------------------------------------------------
-# 29. Fit nested models for all phenotypes
-# ------------------------------------------------------------
+# H0: beta_COVID = beta_Post-COVID = 0.
+# H1: At least one period coefficient differs from zero.
+#
+# Pre-COVID is the reference period.
+# Country is included as a random intercept.
 
 phenotype_data <- split(
   amr_period,
   amr_period$Phenotype
 )
+
 
 fit_phenotype_models <- function(dat) {
   
@@ -789,7 +700,6 @@ fit_phenotype_models <- function(dat) {
       R_n_period,
       N_tested_period - R_n_period
     ) ~ 1 + (1 | Country),
-    
     family = betabinomial(link = "logit"),
     data = dat
   )
@@ -799,7 +709,6 @@ fit_phenotype_models <- function(dat) {
       R_n_period,
       N_tested_period - R_n_period
     ) ~ Period + (1 | Country),
-    
     family = betabinomial(link = "logit"),
     data = dat
   )
@@ -810,6 +719,7 @@ fit_phenotype_models <- function(dat) {
   )
 }
 
+
 phenotype_models <- lapply(
   phenotype_data,
   fit_phenotype_models
@@ -817,12 +727,255 @@ phenotype_models <- lapply(
 
 
 # ------------------------------------------------------------
-# 30. Overall period likelihood-ratio tests and BH-FDR
+# 15. Numerical model diagnostics
 # ------------------------------------------------------------
 
-phenotype_lrt_mixed <- purrr::imap_dfr(
+# Convergence and Hessian diagnostics are assessed before
+# performing likelihood-ratio tests.
+
+model_diagnostics <- imap_dfr(
   phenotype_models,
+  function(models, phenotype) {
+    
+    tibble(
+      Phenotype = phenotype,
+      null_convergence = models$null$fit$convergence,
+      period_convergence = models$period$fit$convergence,
+      null_pdHess = models$null$sdr$pdHess,
+      period_pdHess = models$period$sdr$pdHess
+    )
+    
+  }
+)
+
+print(model_diagnostics, n = Inf, width = Inf)
+
+
+final_model_problems <- model_diagnostics %>%
+  filter(
+    null_convergence != 0 |
+      period_convergence != 0 |
+      !null_pdHess |
+      !period_pdHess
+  )
+
+final_model_problems
+
+stopifnot(nrow(final_model_problems) == 0L)
+
+
+# ------------------------------------------------------------
+# 16. Simulation-based residual diagnostics
+# ------------------------------------------------------------
+
+# Numerical convergence does not establish model adequacy.
+# Residual diagnostics are performed for all full models.
+#
+# Simulations are conditional on fitted country random effects.
+
+amr_residuals <- map(
+  phenotype_models,
+  ~ DHARMa::simulateResiduals(
+    fittedModel = .x$period,
+    n = 1000,
+    simulateREs = "conditional",
+    seed = 123,
+    plot = FALSE
+  )
+)
+
+
+residual_diagnostics <- imap_dfr(
+  amr_residuals,
+  function(res, phenotype) {
+    
+    tibble(
+      Phenotype = phenotype,
+      
+      Uniformity_p = DHARMa::testUniformity(
+        res,
+        plot = FALSE
+      )$p.value,
+      
+      Dispersion_p = DHARMa::testDispersion(
+        res,
+        plot = FALSE
+      )$p.value,
+      
+      Outliers_p = DHARMa::testOutliers(
+        res,
+        plot = FALSE
+      )$p.value
+    )
+    
+  }
+) %>%
+  mutate(
+    Uniformity_p_FDR = p.adjust(
+      Uniformity_p,
+      method = "BH"
+    ),
+    Dispersion_p_FDR = p.adjust(
+      Dispersion_p,
+      method = "BH"
+    ),
+    Outliers_p_FDR = p.adjust(
+      Outliers_p,
+      method = "BH"
+    )
+  )
+
+print(residual_diagnostics, n = Inf, width = Inf)
+
+
+# Summarise diagnostic results before and after BH adjustment.
+
+residual_diagnostics_summary <- residual_diagnostics %>%
+  summarise(
+    Uniformity_raw = sum(Uniformity_p < 0.05),
+    Uniformity_FDR = sum(Uniformity_p_FDR < 0.05),
+    Dispersion_raw = sum(Dispersion_p < 0.05),
+    Dispersion_FDR = sum(Dispersion_p_FDR < 0.05),
+    Outliers_raw = sum(Outliers_p < 0.05),
+    Outliers_FDR = sum(Outliers_p_FDR < 0.05)
+  )
+
+residual_diagnostics_summary
+
+
+# Identify phenotypes requiring closer diagnostic inspection.
+# Diagnostic flags do not automatically justify exclusion.
+
+residual_flags <- residual_diagnostics %>%
+  filter(
+    Uniformity_p < 0.05 |
+      Dispersion_p < 0.05 |
+      Outliers_p < 0.05
+  )
+
+print(residual_flags, n = Inf, width = Inf)
+
+
+# ------------------------------------------------------------
+# 17. Illustrative residual diagnostic plots
+# ------------------------------------------------------------
+
+for (phenotype in qq_phenotypes) {
   
+  cat("\nPhenotype:", phenotype, "\n")
+  
+  plot(amr_residuals[[phenotype]])
+  
+}
+
+
+# ------------------------------------------------------------
+# 18. Examine residual distributions across study periods
+# ------------------------------------------------------------
+
+# Overall residual tests may not reveal differences
+# between individual study periods.
+
+period_residual_diagnostics <- imap_dfr(
+  amr_residuals,
+  function(res, phenotype) {
+    
+    model_data <- model.frame(
+      phenotype_models[[phenotype]]$period
+    )
+    
+    residual_data <- tibble(
+      Period = model_data$Period,
+      Residual = res$scaledResiduals
+    )
+    
+    levene_result <- car::leveneTest(
+      Residual ~ Period,
+      data = residual_data
+    )
+    
+    tibble(
+      Phenotype = phenotype,
+      Levene_p = levene_result[1, "Pr(>F)"]
+    )
+    
+  }
+) %>%
+  mutate(
+    Levene_p_FDR = p.adjust(
+      Levene_p,
+      method = "BH"
+    )
+  ) %>%
+  arrange(Levene_p)
+
+print(period_residual_diagnostics, n = Inf, width = Inf)
+
+
+period_residual_diagnostics %>%
+  summarise(
+    n_significant_raw = sum(Levene_p < 0.05),
+    n_significant_FDR = sum(Levene_p_FDR < 0.05)
+  )
+
+
+# Inspect the illustrative phenotypes and those showing
+# significant residual deviations after BH adjustment.
+
+diagnostic_phenotypes <- unique(
+  c(
+    qq_phenotypes,
+    
+    residual_diagnostics %>%
+      filter(
+        Uniformity_p_FDR < 0.05 |
+          Dispersion_p_FDR < 0.05 |
+          Outliers_p_FDR < 0.05
+      ) %>%
+      pull(Phenotype),
+    
+    period_residual_diagnostics %>%
+      filter(Levene_p_FDR < 0.05) %>%
+      pull(Phenotype)
+  )
+)
+
+
+for (phenotype in diagnostic_phenotypes) {
+  
+  cat("\nPhenotype:", phenotype, "\n")
+  
+  model_data <- model.frame(
+    phenotype_models[[phenotype]]$period
+  )
+  
+  DHARMa::plotResiduals(
+    simulationOutput = amr_residuals[[phenotype]],
+    form = model_data$Period
+  )
+  
+}
+
+
+# The models use aggregated country-period observations.
+# Annual temporal dependence cannot be assessed directly
+# from these residuals.
+
+
+# ============================================================
+# PART E. STATISTICAL HYPOTHESIS TESTING
+# ============================================================
+
+# ------------------------------------------------------------
+# 19. Overall period likelihood-ratio tests
+# ------------------------------------------------------------
+
+# Compare the model containing the period effect with
+# the corresponding null model.
+# BH adjustment is applied across the phenotype-level tests.
+
+phenotype_lrt_mixed <- imap_dfr(
+  phenotype_models,
   function(models, phenotype) {
     
     lrt <- anova(
@@ -832,26 +985,13 @@ phenotype_lrt_mixed <- purrr::imap_dfr(
     
     tibble(
       Phenotype = phenotype,
-      
       chisq = lrt$Chisq[2],
       df = lrt$`Chi Df`[2],
       p = lrt$`Pr(>Chisq)`[2],
-      
       AIC_null = AIC(models$null),
-      AIC_period = AIC(models$period),
-      
-      null_convergence =
-        models$null$fit$convergence,
-      
-      period_convergence =
-        models$period$fit$convergence,
-      
-      null_pdHess =
-        models$null$sdr$pdHess,
-      
-      period_pdHess =
-        models$period$sdr$pdHess
+      AIC_period = AIC(models$period)
     )
+    
   }
 ) %>%
   mutate(
@@ -862,85 +1002,71 @@ phenotype_lrt_mixed <- purrr::imap_dfr(
   ) %>%
   arrange(p_FDR)
 
-phenotype_lrt_mixed
+print(phenotype_lrt_mixed, n = Inf, width = Inf)
 
 
-# ------------------------------------------------------------
-# 31. Check convergence and positive-definite Hessians
-# ------------------------------------------------------------
-
-final_model_problems <- phenotype_lrt_mixed %>%
-  filter(
-    null_convergence != 0 |
-      period_convergence != 0 |
-      !null_pdHess |
-      !period_pdHess
-  )
-
-final_model_problems
-
-
-# ------------------------------------------------------------
-# 32. Summary of omnibus tests
-# ------------------------------------------------------------
+# Summary of overall period tests.
 
 phenotype_lrt_summary <- phenotype_lrt_mixed %>%
   summarise(
     n_tested = n(),
-    
-    n_significant_raw = sum(
-      p < 0.05,
-      na.rm = TRUE
-    ),
-    
-    n_significant_FDR = sum(
-      p_FDR < 0.05,
-      na.rm = TRUE
-    ),
-    
-    min_p = min(
-      p,
-      na.rm = TRUE
-    ),
-    
-    max_p = max(
-      p,
-      na.rm = TRUE
-    )
+    n_significant_raw = sum(p < 0.05),
+    n_significant_FDR = sum(p_FDR < 0.05)
   )
 
 phenotype_lrt_summary
 
 
-# ------------------------------------------------------------
-# 33. Phenotypes with significant overall period effects
-# ------------------------------------------------------------
+# Identify phenotypes with significant overall period effects.
 
 significant_phenotypes_mixed <- phenotype_lrt_mixed %>%
-  filter(
-    p_FDR < 0.05
-  ) %>%
+  filter(p_FDR < 0.05)
+
+print(significant_phenotypes_mixed, n = Inf, width = Inf)
+
+
+# Combine model results with residual diagnostics.
+
+model_results_diagnostics <- phenotype_lrt_mixed %>%
   select(
     Phenotype,
     chisq,
-    df,
-    p,
-    p_FDR,
-    AIC_null,
-    AIC_period
+    p_FDR
+  ) %>%
+  left_join(
+    residual_diagnostics,
+    by = "Phenotype"
+  ) %>%
+  left_join(
+    period_residual_diagnostics,
+    by = "Phenotype"
   )
 
-significant_phenotypes_mixed
+print(model_results_diagnostics, n = Inf, width = Inf)
 
+
+# ------------------------------------------------------------
+# 20. Holm-adjusted post-hoc comparisons
+# ------------------------------------------------------------
+
+# Pairwise comparisons are performed for phenotypes with
+# significant overall period effects after BH adjustment.
 
 significant_models <- phenotype_models[
   significant_phenotypes_mixed$Phenotype
 ]
 
 
-# ------------------------------------------------------------
-# 34. Holm-adjusted post-hoc comparisons
-# ------------------------------------------------------------
+phenotype_emmeans <- map(
+  significant_models,
+  ~ emmeans(
+    .x$period,
+    ~ Period,
+    component = "cond",
+    df = Inf
+  )
+)
+
 
 period_contrasts <- list(
   Pre_vs_COVID = c(1, -1, 0),
@@ -948,126 +1074,93 @@ period_contrasts <- list(
   COVID_vs_Post = c(0, 1, -1)
 )
 
-phenotype_posthoc_mixed <- purrr::imap_dfr(
-  significant_models,
-  
-  function(models, phenotype) {
+
+# Pairwise Wald tests are performed on the logit scale.
+# Back-transformed contrasts represent odds ratios.
+# Holm adjustment is applied within each phenotype.
+
+phenotype_posthoc_mixed <- imap_dfr(
+  phenotype_emmeans,
+  function(emm, phenotype) {
     
-    emm <- emmeans(
-      models$period,
-      ~ Period
-    )
-    
-    comparisons <- contrast(
+    contrast(
       emm,
       method = period_contrasts,
       adjust = "holm"
-    )
-    
-    as.data.frame(
-      summary(
-        comparisons,
-        type = "response"
-      )
     ) %>%
+      summary(type = "response") %>%
+      as_tibble() %>%
       mutate(
         Phenotype = phenotype,
         .before = 1
       )
+    
   }
 )
 
-phenotype_posthoc_mixed
+print(phenotype_posthoc_mixed, n = Inf, width = Inf)
 
-
-# ------------------------------------------------------------
-# 35. Check post-hoc results
-# ------------------------------------------------------------
 
 phenotype_posthoc_summary <- phenotype_posthoc_mixed %>%
   summarise(
     n_comparisons = n(),
-    
-    n_missing_p = sum(
-      is.na(p.value)
-    ),
-    
-    n_significant = sum(
-      p.value < 0.05,
-      na.rm = TRUE
-    )
+    n_missing_p = sum(is.na(p.value)),
+    n_significant = sum(p.value < 0.05, na.rm = TRUE)
   )
 
 phenotype_posthoc_summary
 
 
 # ------------------------------------------------------------
-# 36. Model-adjusted resistance estimates and 95% CIs
+# 21. Model-based resistance estimates and 95% CIs
 # ------------------------------------------------------------
 
-phenotype_emm <- purrr::imap_dfr(
-  significant_models,
-  
-  function(models, phenotype) {
+# Estimates are conditional on a country random intercept
+# of zero, rather than population-averaged probabilities.
+#
+# Individual Wald confidence intervals are calculated on
+# the logit scale and back-transformed to percentages.
+
+phenotype_emm <- imap_dfr(
+  phenotype_emmeans,
+  function(emm, phenotype) {
     
-    emm <- emmeans(
-      models$period,
-      ~ Period
-    )
+    estimates <- summary(
+      emm,
+      type = "link"
+    ) %>%
+      as_tibble()
     
-    out <- as.data.frame(
-      confint(
-        emm,
-        type = "response"
+    estimates %>%
+      transmute(
+        Phenotype = phenotype,
+        Period,
+        estimate = 100 * plogis(emmean),
+        lower = 100 * plogis(
+          emmean - qnorm(0.975) * SE
+        ),
+        upper = 100 * plogis(
+          emmean + qnorm(0.975) * SE
+        )
       )
-    )
     
-    estimate_col <- setdiff(
-      names(out),
-      c(
-        "Period",
-        "SE",
-        "df",
-        "asymp.LCL",
-        "asymp.UCL",
-        "lower.CL",
-        "upper.CL"
-      )
-    )[1]
-    
-    lower_col <- intersect(
-      c(
-        "asymp.LCL",
-        "lower.CL"
-      ),
-      names(out)
-    )[1]
-    
-    upper_col <- intersect(
-      c(
-        "asymp.UCL",
-        "upper.CL"
-      ),
-      names(out)
-    )[1]
-    
-    tibble(
-      Phenotype = phenotype,
-      Period = out$Period,
-      
-      estimate = 100 * out[[estimate_col]],
-      lower = 100 * out[[lower_col]],
-      upper = 100 * out[[upper_col]]
-    )
   }
 )
 
-phenotype_emm
+print(phenotype_emm, n = Inf, width = Inf)
 
 
 # ------------------------------------------------------------
-# 37. Identify significant period contrasts
+# 22. Compact significance letters
 # ------------------------------------------------------------
+
+# Shared letters indicate no statistically detected
+# pairwise difference, not statistical equivalence.
+#
+# The three-digit pattern represents the significance of:
+# 1. Pre-COVID vs COVID
+# 2. Pre-COVID vs Post-COVID
+# 3. COVID vs Post-COVID
 
 phenotype_posthoc_compact <- phenotype_posthoc_mixed %>%
   transmute(
@@ -1088,17 +1181,6 @@ phenotype_posthoc_compact <- phenotype_posthoc_mixed %>%
   )
 
 phenotype_posthoc_compact
-
-
-# ------------------------------------------------------------
-# 38. Compact letters for pairwise comparisons
-# ------------------------------------------------------------
-
-# Shared letters: no statistically detected difference.
-# No shared letters: significant difference after Holm correction.
-#
-# The letters refer to significance groups within each phenotype,
-# not to particular study periods.
 
 
 letter_key <- tibble(
@@ -1129,6 +1211,7 @@ letter_key <- tibble(
   )
 )
 
+
 phenotype_letters <- phenotype_posthoc_compact %>%
   left_join(
     letter_key,
@@ -1148,7 +1231,6 @@ phenotype_letters <- phenotype_posthoc_compact %>%
   mutate(
     Period = recode(
       Period,
-      
       Pre_letter = "Pre-COVID",
       COVID_letter = "COVID",
       Post_letter = "Post-COVID"
@@ -1158,45 +1240,65 @@ phenotype_letters <- phenotype_posthoc_compact %>%
 phenotype_letters
 
 
+# ============================================================
+# PART F. FINAL RESULTS
+# ============================================================
+
 # ------------------------------------------------------------
-# 39. Combine model estimates and significance letters
+# 23. Combine model estimates and significance letters
 # ------------------------------------------------------------
 
 phenotype_reporting_data <- phenotype_emm %>%
   left_join(
     phenotype_letters,
-    by = c(
-      "Phenotype",
-      "Period"
-    )
+    by = c("Phenotype", "Period")
   ) %>%
   mutate(
     Period = factor(
       Period,
-      levels = c(
-        "Pre-COVID",
-        "COVID",
-        "Post-COVID"
-      )
+      levels = period_levels
     )
   )
 
-phenotype_reporting_data
-
-
-# ============================================================
-# FINAL REPORT TABLE
-# ============================================================
+print(phenotype_reporting_data, n = Inf, width = Inf)
 
 
 # ------------------------------------------------------------
-# 40. Prepare the significant-phenotype results table
+# 24. Changes in model-based resistance estimates
+# ------------------------------------------------------------
+
+# Differences between estimated probabilities are expressed
+# in percentage points. These are descriptive point estimates;
+# formal pairwise inference is based on the Wald contrasts.
+
+phenotype_model_change <- phenotype_emm %>%
+  select(
+    Phenotype,
+    Period,
+    estimate
+  ) %>%
+  pivot_wider(
+    names_from = Period,
+    values_from = estimate
+  ) %>%
+  mutate(
+    Pre_to_COVID = COVID - `Pre-COVID`,
+    COVID_to_Post = `Post-COVID` - COVID,
+    Pre_to_Post = `Post-COVID` - `Pre-COVID`
+  ) %>%
+  arrange(desc(abs(Pre_to_Post)))
+
+print(phenotype_model_change, n = Inf, width = Inf)
+
+
+# ------------------------------------------------------------
+# 25. Prepare the final results table
 # ------------------------------------------------------------
 
 phenotype_results_table <- phenotype_reporting_data %>%
   mutate(
     estimate_ci = sprintf(
-      "%.1f%% [%.1f–%.1f] %s",
+      "%.2f%% [%.2f–%.2f] %s",
       estimate,
       lower,
       upper,
@@ -1219,7 +1321,6 @@ phenotype_results_table <- phenotype_reporting_data %>%
         chisq,
         p_FDR
       ),
-    
     by = "Phenotype"
   ) %>%
   arrange(p_FDR)
@@ -1227,36 +1328,20 @@ phenotype_results_table <- phenotype_reporting_data %>%
 phenotype_results_table
 
 
-# ------------------------------------------------------------
-# 41. Format names and FDR-adjusted p-values
-# ------------------------------------------------------------
+# Shorten phenotype names for the report.
 
 phenotype_results_table_clean <- phenotype_results_table %>%
   mutate(
     Phenotype = str_replace_all(
       Phenotype,
       c(
-        "Escherichia coli" =
-          "E. coli",
-        
-        "Klebsiella pneumoniae" =
-          "K. pneumoniae",
-        
-        "Pseudomonas aeruginosa" =
-          "P. aeruginosa",
-        
-        "Enterococcus faecalis" =
-          "E. faecalis",
-        
-        "Enterococcus faecium" =
-          "E. faecium",
-        
-        "Staphylococcus aureus" =
-          "S. aureus",
-        
-        "Meticillin \\(MRSA\\)" =
-          "MRSA",
-        
+        "Escherichia coli" = "E. coli",
+        "Klebsiella pneumoniae" = "K. pneumoniae",
+        "Pseudomonas aeruginosa" = "P. aeruginosa",
+        "Enterococcus faecalis" = "E. faecalis",
+        "Enterococcus faecium" = "E. faecium",
+        "Staphylococcus aureus" = "S. aureus",
+        "Meticillin \\(MRSA\\)" = "MRSA",
         "Third-generation cephalosporins" =
           "3rd-gen cephalosporins"
       )
@@ -1270,90 +1355,111 @@ phenotype_results_table_clean <- phenotype_results_table %>%
   ) %>%
   select(
     Phenotype,
-    `Pre-COVID`,
-    COVID,
-    `Post-COVID`,
+    all_of(period_levels),
     chisq,
     p_FDR_display
   )
 
-phenotype_results_table_clean
+print(
+  phenotype_results_table_clean,
+  n = Inf,
+  width = Inf
+)
 
 
 # ------------------------------------------------------------
-# 42. Publication-style results table
+# 26. Publication-style results table
 # ------------------------------------------------------------
 
 phenotype_results_gt <- phenotype_results_table_clean %>%
-  gt::gt() %>%
-  
-  gt::cols_label(
+  gt() %>%
+  cols_label(
     Phenotype = "Phenotype",
-    
-    `Pre-COVID` = "Pre-COVID",
-    
-    COVID = "COVID",
-    
-    `Post-COVID` = "Post-COVID",
-    
-    chisq = gt::html(
-      "&chi;<sup>2</sup>"
-    ),
-    
+    chisq = html("&chi;<sup>2</sup>"),
     p_FDR_display = "FDR-adjusted p"
   ) %>%
-  
-  gt::fmt_number(
+  fmt_number(
     columns = chisq,
     decimals = 2
   ) %>%
-  
-  gt::cols_align(
+  cols_align(
     align = "left",
     columns = Phenotype
   ) %>%
-  
-  gt::cols_align(
+  cols_align(
     align = "center",
     columns = c(
-      `Pre-COVID`,
-      COVID,
-      `Post-COVID`,
+      all_of(period_levels),
       chisq,
       p_FDR_display
     )
   ) %>%
-  
-  gt::tab_header(
-    title =
-      "Temporal changes in antimicrobial resistance by phenotype",
-    
-    subtitle =
-      "Model-adjusted resistance estimates with 95% confidence intervals"
+  tab_header(
+    title = "Temporal changes in antimicrobial resistance by phenotype",
+    subtitle = "Conditional resistance estimates with pointwise 95% confidence intervals"
   ) %>%
-  
-  gt::tab_source_note(
-    source_note = gt::md(
-      paste0(
-        "*Values are model-adjusted resistance percentages ",
-        "with 95% confidence intervals. ",
-        "Letters indicate pairwise significance groups ",
-        "within each phenotype. ",
-        "Periods sharing at least one letter have no ",
-        "statistically detected difference; ",
-        "periods with no letters in common differ ",
-        "significantly after Holm adjustment (p < 0.05). ",
-        "Overall period-effect p-values were adjusted ",
-        "using the Benjamini–Hochberg FDR procedure.*"
+  tab_source_note(
+    source_note = md(
+      paste(
+        "*Estimates are conditional on a country random",
+        "intercept of zero.",
+        "Periods sharing at least one letter have no",
+        "statistically detected pairwise difference.",
+        "Periods with no letters in common differ",
+        "significantly after Holm adjustment.",
+        "Overall likelihood-ratio p-values were adjusted",
+        "using the Benjamini–Hochberg procedure.*"
       )
     )
   ) %>%
-  
-  gt::tab_options(
+  tab_options(
     table.font.size = 11,
     heading.title.font.size = 14,
     heading.subtitle.font.size = 11,
-    data_row.padding = gt::px(4)
+    data_row.padding = px(4)
   )
+
+phenotype_results_gt
+
+
+##########################################
+# Dataset characteristics
+amr_dataset_summary
+
+# Method selection
+rm_anova_summary
+phenotype_overdispersion_summary
+
+# Model diagnostics
+final_model_problems
+
+residual_diagnostics_summary
+print(residual_flags, n = Inf, width = Inf)
+
+print(
+  period_residual_diagnostics,
+  n = Inf,
+  width = Inf
+)
+
+# Hypothesis testing
+phenotype_lrt_summary
+
+# Pairwise comparisons
+phenotype_posthoc_summary
+
+# Model-based changes
+print(
+  phenotype_model_change,
+  n = Inf,
+  width = Inf
+)
+
+# Final results
+print(
+  phenotype_results_table_clean,
+  n = Inf,
+  width = Inf
+)
 
 phenotype_results_gt

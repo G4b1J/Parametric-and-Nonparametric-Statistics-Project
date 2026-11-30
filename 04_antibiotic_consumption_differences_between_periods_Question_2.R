@@ -1,6 +1,6 @@
 # ============================================================
-# TOPIC 2 | Antibiotic consumption across COVID-19 periods
-# 2014–2025
+# 04. ANTIBIOTIC CONSUMPTION ACROSS PANDEMIC PERIODS
+# EU/EEA countries, 2014–2025
 # ============================================================
 
 library(dplyr)
@@ -8,604 +8,328 @@ library(tidyr)
 library(ggplot2)
 library(rstatix)
 
-
-period_levels <- c(
-  "Pre-COVID",
-  "COVID",
-  "Post-COVID"
-)
-
-sector_levels <- c(
-  "Total",
-  "Community",
-  "Hospital"
-)
+period_levels <- c("Pre-COVID", "COVID", "Post-COVID")
+sector_levels <- c("Total", "Community", "Hospital")
 
 
 # ============================================================
-# 1. LOAD DATA
+# PART A. DATA PREPARATION
 # ============================================================
 
-consumption_analysis <- readRDS(
-  "data/consumption_final.rds"
-) %>%
+# ------------------------------------------------------------
+# 1. Load and select systemic antibiotic consumption data
+# ------------------------------------------------------------
+
+consumption_analysis <- readRDS("data/consumption_final.rds") %>%
   filter(
     Antibiotic_group == "J01",
-    Sector %in% sector_levels
-  ) %>%
-  mutate(
-    Sector = factor(
-      Sector,
-      levels = sector_levels
-    ),
-    Period = factor(
-      Period,
-      levels = period_levels
-    )
-  ) %>%
-  filter(
+    Sector %in% sector_levels,
+    Year %in% 2014:2025,
     !is.na(Country),
     !is.na(Period)
-  )
-
-
-# Basic check
-dim(consumption_analysis)
-
-unique(consumption_analysis$Sector)
-
-range(
-  consumption_analysis$Year,
-  na.rm = TRUE
-)
-
-
-# ============================================================
-# 2. INITIAL DATA QUALITY CONTROL
-# ============================================================
-
-# ------------------------------------------------------------
-# 2A. Zero or negative consumption values
-# ------------------------------------------------------------
-
-qc_zero_negative <- consumption_analysis %>%
-  filter(
-    !is.na(Consumption),
-    Consumption <= 0
-  ) %>%
-  select(
-    Country,
-    Year,
-    Sector,
-    Consumption,
-    Period
-  ) %>%
-  arrange(
-    Country,
-    Sector,
-    Year
-  )
-
-qc_zero_negative
-
-
-# ------------------------------------------------------------
-# 2B. Missing observations
-# ------------------------------------------------------------
-
-qc_missing <- consumption_analysis %>%
-  filter(
-    is.na(Consumption)
-  ) %>%
-  select(
-    Country,
-    Year,
-    Sector,
-    Period
-  ) %>%
-  arrange(
-    Sector,
-    Country,
-    Year
-  )
-
-qc_missing
-
-
-# ------------------------------------------------------------
-# 2C. Large year-to-year changes
-#
-# >50% is used only as a screening rule.
-# A flagged observation is not automatically removed.
-# ------------------------------------------------------------
-
-qc_annual_changes <- consumption_analysis %>%
-  arrange(
-    Country,
-    Sector,
-    Year
-  ) %>%
-  group_by(
-    Country,
-    Sector
   ) %>%
   mutate(
-    Previous_consumption =
-      lag(Consumption),
-    
-    Absolute_change =
-      Consumption -
-      Previous_consumption,
-    
-    Relative_change_percent =
-      100 *
-      (Consumption -
-         Previous_consumption) /
-      Previous_consumption
-  ) %>%
-  ungroup() %>%
-  filter(
-    !is.na(Relative_change_percent),
-    is.finite(Relative_change_percent),
-    abs(Relative_change_percent) > 50
-  ) %>%
-  select(
-    Country,
-    Year,
-    Sector,
-    Previous_consumption,
-    Consumption,
-    Absolute_change,
-    Relative_change_percent
-  ) %>%
-  arrange(
-    desc(
-      abs(Relative_change_percent)
-    )
+    Sector = factor(Sector, levels = sector_levels),
+    Period = factor(Period, levels = period_levels)
   )
 
-qc_annual_changes
+
+# ------------------------------------------------------------
+# 2. Data quality assessment
+# ------------------------------------------------------------
+
+# Check duplicate country-year-sector observations.
+
+consumption_duplicates <- consumption_analysis %>%
+  count(Country, Year, Sector) %>%
+  filter(n > 1)
+
+consumption_duplicates
+
+stopifnot(nrow(consumption_duplicates) == 0L)
 
 
-# ============================================================
-# 3. VERIFIED DATA CORRECTION
-# ============================================================
+# Identify zero consumption values across all countries.
 
-# The initial QC identified Cyprus 2023 Total J01 = 0.
-#
-# The original ECDC source was checked and confirmed that
-# Cyprus did not report total J01 consumption for 2023.
-#
-# Therefore the value is treated as missing rather than zero.
+zero_consumption <- consumption_analysis %>%
+  filter(Consumption == 0) %>%
+  arrange(Country, Year, Sector)
+
+zero_consumption
+
+
+# The only zero J01 observation (Cyprus, Total, 2023)
+# was previously verified against the original ECDC source
+# and identified as missing rather than zero consumption.
 
 consumption_analysis <- consumption_analysis %>%
   mutate(
-    Consumption = if_else(
-      Country == "Cyprus" &
-        Year == 2023 &
-        Sector == "Total",
-      NA_real_,
-      Consumption
-    )
+    Consumption = na_if(Consumption, 0)
   )
 
 
-# ============================================================
-# 4. QC AFTER VERIFIED CORRECTION
-# ============================================================
+# Screen for unusually large changes between consecutive years.
+# The 50% threshold is used for screening only.
 
-# ------------------------------------------------------------
-# 4A. Zero or negative values
-# ------------------------------------------------------------
-
-qc_zero_negative_after <- consumption_analysis %>%
-  filter(
-    !is.na(Consumption),
-    Consumption <= 0
-  ) %>%
-  select(
-    Country,
-    Year,
-    Sector,
-    Consumption
-  )
-
-qc_zero_negative_after
-
-
-# ------------------------------------------------------------
-# 4B. Large year-to-year changes
-# ------------------------------------------------------------
-
-qc_annual_changes_after <- consumption_analysis %>%
-  arrange(
-    Country,
-    Sector,
-    Year
-  ) %>%
-  group_by(
-    Country,
-    Sector
-  ) %>%
+qc_annual_changes <- consumption_analysis %>%
+  group_by(Country, Sector) %>%
+  arrange(Year, .by_group = TRUE) %>%
   mutate(
-    Previous_consumption =
-      lag(Consumption),
-    
-    Absolute_change =
-      Consumption -
-      Previous_consumption,
-    
+    Previous_year = lag(Year),
+    Previous_consumption = lag(Consumption),
+    Absolute_change = Consumption - Previous_consumption,
     Relative_change_percent =
-      100 *
-      (Consumption -
-         Previous_consumption) /
-      Previous_consumption
+      100 * (Consumption / Previous_consumption - 1)
   ) %>%
   ungroup() %>%
   filter(
-    !is.na(Relative_change_percent),
+    Year - Previous_year == 1,
     is.finite(Relative_change_percent),
     abs(Relative_change_percent) > 50
   ) %>%
   select(
-    Country,
-    Year,
-    Sector,
-    Previous_consumption,
-    Consumption,
-    Absolute_change,
-    Relative_change_percent
+    Country, Year, Sector,
+    Previous_consumption, Consumption,
+    Absolute_change, Relative_change_percent
   ) %>%
-  arrange(
-    desc(
-      abs(Relative_change_percent)
-    )
-  )
+  arrange(desc(abs(Relative_change_percent)))
 
-qc_annual_changes_after
+print(qc_annual_changes, n = Inf, width = Inf)
 
 
 # ------------------------------------------------------------
-# 4C. Missing observations after correction
+# 3. Calculate country-level period means
 # ------------------------------------------------------------
-
-qc_missing_after <- consumption_analysis %>%
-  filter(
-    is.na(Consumption)
-  ) %>%
-  select(
-    Country,
-    Year,
-    Sector,
-    Period
-  ) %>%
-  arrange(
-    Sector,
-    Country,
-    Year
-  )
-
-qc_missing_after
-
-
-# ============================================================
-# 5. COUNTRY-LEVEL PERIOD MEANS
-# ============================================================
 
 consumption_period <- consumption_analysis %>%
-  group_by(
-    Country,
-    Sector,
-    Period
-  ) %>%
+  group_by(Country, Sector, Period) %>%
   summarise(
-    
-    Mean_consumption = if (
-      all(is.na(Consumption))
-    ) {
+    Mean_consumption = if (all(is.na(Consumption))) {
       NA_real_
     } else {
-      mean(
-        Consumption,
-        na.rm = TRUE
-      )
+      mean(Consumption, na.rm = TRUE)
     },
-    
-    Years_available =
-      sum(
-        !is.na(Consumption)
-      ),
-    
+    Years_available = n_distinct(
+      Year[!is.na(Consumption)]
+    ),
     .groups = "drop"
   )
 
 
-# ============================================================
-# 6. PERIOD COVERAGE
-# ============================================================
-
 # ------------------------------------------------------------
-# 6A. Distribution of available years
-# ------------------------------------------------------------
-
-coverage_distribution <- consumption_period %>%
-  count(
-    Sector,
-    Period,
-    Years_available
-  ) %>%
-  arrange(
-    Sector,
-    Period,
-    desc(Years_available)
-  )
-
-coverage_distribution
-
-
-# ------------------------------------------------------------
-# 6B. Coverage by country
+# 4. Assess data availability across study periods
 # ------------------------------------------------------------
 
 coverage_by_country <- consumption_period %>%
-  select(
-    Country,
-    Sector,
-    Period,
-    Years_available
-  ) %>%
+  select(Country, Sector, Period, Years_available) %>%
   pivot_wider(
     names_from = Period,
-    values_from = Years_available
+    values_from = Years_available,
+    names_expand = TRUE,
+    values_fill = 0L
   ) %>%
-  arrange(
-    Sector,
-    Country
-  )
+  arrange(Sector, Country)
 
-coverage_by_country
+print(coverage_by_country, n = Inf)
 
 
-# ------------------------------------------------------------
-# 6C. Incomplete country-period combinations
-# ------------------------------------------------------------
+# Distribution of available years within each period.
 
-coverage_incomplete <- coverage_by_country %>%
-  filter(
-    `Pre-COVID` < 6 |
-      COVID < 3 |
-      `Post-COVID` < 3
-  )
+coverage_distribution <- consumption_period %>%
+  count(Sector, Period, Years_available) %>%
+  arrange(Sector, Period, desc(Years_available))
 
-coverage_incomplete
+print(coverage_distribution, n = Inf)
 
 
 # ============================================================
-# 7. DESCRIPTIVE STATISTICS
-#
-# Uses all available country-level period means.
-# This is descriptive only and does not define the
-# inferential sample.
+# PART B. DESCRIPTIVE ANALYSIS AND SAMPLE DEFINITION
 # ============================================================
+
+# ------------------------------------------------------------
+# 5. Descriptive statistics using all available period means
+# ------------------------------------------------------------
+
+# These summaries describe all available observations
+# and do not define the primary inferential sample.
 
 descriptive_table <- consumption_period %>%
-  group_by(
-    Sector,
-    Period
-  ) %>%
+  group_by(Sector, Period) %>%
   summarise(
-    
-    Countries =
-      sum(
-        !is.na(Mean_consumption)
-      ),
-    
-    Mean =
-      mean(
-        Mean_consumption,
-        na.rm = TRUE
-      ),
-    
-    SD =
-      sd(
-        Mean_consumption,
-        na.rm = TRUE
-      ),
-    
-    Median =
-      median(
-        Mean_consumption,
-        na.rm = TRUE
-      ),
-    
-    Q1 =
-      quantile(
-        Mean_consumption,
-        probs = 0.25,
-        na.rm = TRUE
-      ),
-    
-    Q3 =
-      quantile(
-        Mean_consumption,
-        probs = 0.75,
-        na.rm = TRUE
-      ),
-    
+    Countries = sum(!is.na(Mean_consumption)),
+    Mean = mean(Mean_consumption, na.rm = TRUE),
+    SD = sd(Mean_consumption, na.rm = TRUE),
+    Median = median(Mean_consumption, na.rm = TRUE),
+    Q1 = quantile(Mean_consumption, 0.25, na.rm = TRUE),
+    Q3 = quantile(Mean_consumption, 0.75, na.rm = TRUE),
     .groups = "drop"
   )
 
-descriptive_table
+print(descriptive_table, n = Inf, width = Inf)
 
 
-# ============================================================
-# 8. PRIMARY INFERENTIAL SAMPLE
-#
-# Primary analysis requires complete annual observations
-# within all three study periods:
-#
-# Pre-COVID:   6/6 years
-# COVID:       3/3 years
-# Post-COVID:  3/3 years
-# ============================================================
+# ------------------------------------------------------------
+# 6. Define the primary and sensitivity samples
+# ------------------------------------------------------------
 
-consumption_primary <- consumption_period %>%
-  mutate(
-    
-    Full_period = case_when(
-      
-      Period == "Pre-COVID" &
-        Years_available == 6 ~ TRUE,
-      
-      Period == "COVID" &
-        Years_available == 3 ~ TRUE,
-      
-      Period == "Post-COVID" &
-        Years_available == 3 ~ TRUE,
-      
-      TRUE ~ FALSE
-    )
-  ) %>%
-  group_by(
-    Country,
-    Sector
-  ) %>%
+# The primary sample requires complete annual coverage:
+# Pre-COVID: 6 years; COVID: 3 years; Post-COVID: 3 years.
+
+complete_countries <- coverage_by_country %>%
   filter(
-    all(Full_period)
+    `Pre-COVID` == 6,
+    COVID == 3,
+    `Post-COVID` == 3
   ) %>%
-  ungroup() %>%
-  select(
-    Country,
-    Sector,
-    Period,
-    Mean_consumption
-  ) %>%
+  select(Country, Sector)
+
+
+# Prepare matched country-level observations.
+
+consumption_wide <- consumption_period %>%
+  select(Country, Sector, Period, Mean_consumption) %>%
   pivot_wider(
     names_from = Period,
-    values_from = Mean_consumption
+    values_from = Mean_consumption,
+    names_expand = TRUE
+  ) %>%
+  arrange(Sector, Country)
+
+
+consumption_primary <- consumption_wide %>%
+  semi_join(
+    complete_countries,
+    by = c("Country", "Sector")
   )
 
 
-# Number of countries in primary sample
+# The sensitivity sample requires at least one valid
+# observation in each of the three study periods.
+
+consumption_sensitivity <- consumption_wide %>%
+  filter(
+    if_all(all_of(period_levels), ~ !is.na(.x))
+  )
+
+
+# Compare the analytical sample sizes.
+
 primary_n <- consumption_primary %>%
-  count(
-    Sector,
-    name = "Countries_primary"
+  count(Sector, name = "Countries_primary")
+
+sensitivity_n <- consumption_sensitivity %>%
+  count(Sector, name = "Countries_sensitivity")
+
+sample_size_comparison <- primary_n %>%
+  left_join(sensitivity_n, by = "Sector")
+
+sample_size_comparison
+
+
+# ------------------------------------------------------------
+# 7. Descriptive statistics for the primary sample
+# ------------------------------------------------------------
+
+primary_long <- consumption_primary %>%
+  pivot_longer(
+    cols = all_of(period_levels),
+    names_to = "Period",
+    values_to = "Consumption"
+  ) %>%
+  mutate(
+    Period = factor(Period, levels = period_levels)
   )
 
-primary_n
+
+primary_period_summary <- primary_long %>%
+  group_by(Sector, Period) %>%
+  summarise(
+    Countries = n(),
+    Mean = mean(Consumption),
+    SD = sd(Consumption),
+    Median = median(Consumption),
+    Q1 = quantile(Consumption, 0.25),
+    Q3 = quantile(Consumption, 0.75),
+    .groups = "drop"
+  )
+
+print(primary_period_summary, n = Inf, width = Inf)
 
 
 # ============================================================
-# 9. ASSUMPTION CHECKS
+# PART C. ASSUMPTION CHECKS AND METHOD SELECTION
 # ============================================================
 
-# Repeated-measures ANOVA concerns differences within countries,
-# therefore normality is assessed for within-country contrasts.
-
-
 # ------------------------------------------------------------
-# 9A. Calculate within-country differences
+# 8. Calculate within-country period differences
 # ------------------------------------------------------------
+
+# Normality is assessed for within-country contrasts
+# when considering a parametric repeated-measures approach.
 
 differences <- consumption_primary %>%
   transmute(
     Country,
     Sector,
-    
-    Pre_to_COVID =
-      COVID -
-      `Pre-COVID`,
-    
-    COVID_to_Post =
-      `Post-COVID` -
-      COVID,
-    
-    Pre_to_Post =
-      `Post-COVID` -
-      `Pre-COVID`
+    `COVID minus Pre-COVID` = COVID - `Pre-COVID`,
+    `Post-COVID minus COVID` = `Post-COVID` - COVID,
+    `Post-COVID minus Pre-COVID` =
+      `Post-COVID` - `Pre-COVID`
   )
+
+
+contrast_levels <- c(
+  "COVID minus Pre-COVID",
+  "Post-COVID minus COVID",
+  "Post-COVID minus Pre-COVID"
+)
 
 
 differences_long <- differences %>%
   pivot_longer(
-    cols = c(
-      Pre_to_COVID,
-      COVID_to_Post,
-      Pre_to_Post
-    ),
+    cols = all_of(contrast_levels),
     names_to = "Contrast",
     values_to = "Difference"
   ) %>%
   mutate(
-    Contrast = recode(
-      Contrast,
-      
-      Pre_to_COVID =
-        "COVID minus Pre-COVID",
-      
-      COVID_to_Post =
-        "Post-COVID minus COVID",
-      
-      Pre_to_Post =
-        "Post-COVID minus Pre-COVID"
-    )
+    Contrast = factor(Contrast, levels = contrast_levels)
   )
 
 
 # ------------------------------------------------------------
-# 9B. Shapiro-Wilk normality tests
+# 9. Normality and outlier diagnostics
 # ------------------------------------------------------------
 
 normality_table <- differences_long %>%
-  group_by(
-    Sector,
-    Contrast
-  ) %>%
-  summarise(
+  group_by(Sector, Contrast) %>%
+  group_modify(~ {
+    test <- shapiro.test(.x$Difference)
     
-    W =
-      shapiro.test(
-        Difference
-      )$statistic,
-    
-    P_value =
-      shapiro.test(
-        Difference
-      )$p.value,
-    
-    .groups = "drop"
-  )
-
-normality_table
-
-
-# ------------------------------------------------------------
-# 9C. Outlier screening for within-country differences
-# ------------------------------------------------------------
-
-outlier_table <- differences_long %>%
-  group_by(
-    Sector,
-    Contrast
-  ) %>%
-  identify_outliers(
-    Difference
-  ) %>%
+    tibble(
+      W = unname(test$statistic),
+      P_value = test$p.value
+    )
+  }) %>%
   ungroup()
 
-outlier_table
+print(normality_table, n = Inf)
+
+
+outlier_table <- differences_long %>%
+  group_by(Sector, Contrast) %>%
+  identify_outliers(Difference) %>%
+  ungroup()
+
+print(outlier_table, n = Inf)
 
 
 # ------------------------------------------------------------
-# 9D. Q-Q plots
+# 10. Q-Q plots of within-country differences
 # ------------------------------------------------------------
 
 qq_plot <- ggplot(
   differences_long,
-  aes(
-    sample = Difference
-  )
+  aes(sample = Difference)
 ) +
   stat_qq() +
   stat_qq_line() +
@@ -614,53 +338,78 @@ qq_plot <- ggplot(
     scales = "free"
   ) +
   labs(
-    title =
-      "Q-Q plots of within-country period differences",
-    x =
-      "Theoretical quantiles",
-    y =
-      "Observed quantiles"
+    title = "Q-Q plots of within-country period differences",
+    x = "Theoretical quantiles",
+    y = "Observed quantiles"
   ) +
-  theme_minimal()
+  theme_minimal(base_size = 11)
 
 qq_plot
 
-normality_table
-outlier_table
-qq_plot
-anova_diagnostics
+
+# Normality was not consistently supported, and several
+# outlying within-country differences were identified.
+# A rank-based repeated-measures approach was therefore
+# selected instead of repeated-measures ANOVA.
+#
+# Independence between countries is a design assumption.
+# Valid outlying observations are retained.
+
 
 # ============================================================
-# 10. PRIMARY INFERENTIAL ANALYSIS
-# Friedman test
+# PART D. STATISTICAL HYPOTHESIS TESTING
 # ============================================================
 
-friedman_results <- list()
+# ------------------------------------------------------------
+# 11. Friedman test and Kendall's W effect size
+# ------------------------------------------------------------
 
-for (s in sector_levels) {
+# H0: Consumption distributions do not differ across periods.
+# H1: At least one period differs.
+#
+# Kendall's W = Friedman statistic / [n * (k - 1)],
+# where n is the number of countries and k is the
+# number of study periods.
+
+run_friedman <- function(data) {
   
-  data_sector <- consumption_primary %>%
-    filter(Sector == s)
-  
-  friedman_results[[s]] <- friedman.test(
-    as.matrix(
-      data_sector %>%
-        select(
-          `Pre-COVID`,
-          COVID,
-          `Post-COVID`
-        )
-    )
-  )
+  data %>%
+    group_by(Sector) %>%
+    group_modify(~ {
+      
+      test <- friedman.test(
+        as.matrix(.x[, period_levels])
+      )
+      
+      n_countries <- nrow(.x)
+      k <- length(period_levels)
+      
+      tibble(
+        Countries = n_countries,
+        Statistic = unname(test$statistic),
+        DF = unname(test$parameter),
+        P_value = test$p.value,
+        Kendalls_W =
+          unname(test$statistic) / (n_countries * (k - 1))
+      )
+      
+    }) %>%
+    ungroup()
 }
 
-friedman_results
+
+friedman_results <- run_friedman(consumption_primary)
+
+print(friedman_results, width = Inf)
 
 
-# ============================================================
-# 11. POST-HOC PAIRED WILCOXON TESTS
-# Holm correction within each sector
-# ============================================================
+# ------------------------------------------------------------
+# 12. Paired Wilcoxon signed-rank post-hoc tests
+# ------------------------------------------------------------
+
+# Pairwise comparisons preserve the matching by country.
+# Holm adjustment is applied across the three contrasts
+# within each sector.
 
 comparisons <- list(
   c("Pre-COVID", "COVID"),
@@ -669,396 +418,260 @@ comparisons <- list(
 )
 
 
-wilcoxon_results <- bind_rows(
-  lapply(
-    sector_levels,
-    function(s) {
+run_wilcoxon <- function(data) {
+  
+  data %>%
+    group_by(Sector) %>%
+    group_modify(~ {
       
-      data_sector <- consumption_primary %>%
-        filter(Sector == s)
+      sector_data <- .x
       
       bind_rows(
-        lapply(
-          comparisons,
-          function(comparison) {
-            
-            first <- comparison[1]
-            second <- comparison[2]
-            
-            test <- wilcox.test(
-              data_sector[[second]],
-              data_sector[[first]],
-              paired = TRUE,
-              exact = FALSE
-            )
-            
-            tibble(
-              Sector = s,
-              Comparison = paste(
-                second,
-                "minus",
-                first
-              ),
-              P_value = test$p.value
-            )
-          }
-        )
+        lapply(comparisons, function(comparison) {
+          
+          first <- comparison[1]
+          second <- comparison[2]
+          
+          difference <-
+            sector_data[[second]] - sector_data[[first]]
+          
+          test <- wilcox.test(
+            sector_data[[second]],
+            sector_data[[first]],
+            paired = TRUE,
+            alternative = "two.sided",
+            exact = FALSE
+          )
+          
+          tibble(
+            Comparison = paste(second, "minus", first),
+            Countries = length(difference),
+            Median_difference = median(difference),
+            Statistic = unname(test$statistic),
+            P_value = test$p.value
+          )
+          
+        })
       )
-    }
-  )
-) %>%
-  group_by(Sector) %>%
-  mutate(
-    Adjusted_p_Holm = p.adjust(
-      P_value,
-      method = "holm"
-    )
-  ) %>%
-  ungroup()
-
-wilcoxon_results
-
-# ============================================================
-# 12. FRIEDMAN EFFECT SIZE
-# Kendall's W
-# ============================================================
-
-friedman_effect_size <- list()
-
-for (s in sector_levels) {
-  
-  data_long <- consumption_primary %>%
-    filter(Sector == s) %>%
-    select(
-      Country,
-      `Pre-COVID`,
-      COVID,
-      `Post-COVID`
-    ) %>%
-    pivot_longer(
-      cols = c(
-        `Pre-COVID`,
-        COVID,
-        `Post-COVID`
-      ),
-      names_to = "Period",
-      values_to = "Consumption"
-    ) %>%
+      
+    }) %>%
     mutate(
-      Period = factor(
-        Period,
-        levels = period_levels
-      )
-    )
-  
-  friedman_effect_size[[s]] <- data_long %>%
-    friedman_effsize(
-      Consumption ~ Period | Country
-    )
+      Adjusted_p_Holm = p.adjust(P_value, method = "holm"),
+      Significant = Adjusted_p_Holm < 0.05
+    ) %>%
+    ungroup()
 }
 
-friedman_effect_size
 
-primary_period_summary <- consumption_primary %>%
-  pivot_longer(
-    cols = c(
-      `Pre-COVID`,
-      COVID,
-      `Post-COVID`
-    ),
-    names_to = "Period",
-    values_to = "Consumption"
+wilcoxon_results <- run_wilcoxon(consumption_primary)
+
+print(wilcoxon_results, n = Inf, width = Inf)
+
+
+# ------------------------------------------------------------
+# 13. Main results table
+# ------------------------------------------------------------
+
+primary_results_table <- primary_period_summary %>%
+  mutate(
+    Median_Q1_Q3 = sprintf(
+      "%.2f [%.2f–%.2f]",
+      Median, Q1, Q3
+    )
   ) %>%
-  group_by(
-    Sector,
-    Period
-  ) %>%
-  summarise(
-    Median = median(Consumption),
-    Q1 = quantile(Consumption, 0.25),
-    Q3 = quantile(Consumption, 0.75),
-    .groups = "drop"
-  )
-
-primary_period_summary
-
-# ============================================================
-# 13. MISSING-DATA SENSITIVITY ANALYSIS
-#
-# Primary analysis used only countries with complete annual
-# coverage in all three periods.
-#
-# Sensitivity analysis includes countries with at least one
-# available observation in each period.
-# ============================================================
-
-consumption_sensitivity <- consumption_period %>%
-  select(
-    Country,
-    Sector,
-    Period,
-    Mean_consumption
-  ) %>%
+  select(Sector, Period, Median_Q1_Q3) %>%
   pivot_wider(
     names_from = Period,
-    values_from = Mean_consumption
+    values_from = Median_Q1_Q3
   ) %>%
-  filter(
-    !is.na(`Pre-COVID`),
-    !is.na(COVID),
-    !is.na(`Post-COVID`)
-  )
-
-
-# ------------------------------------------------------------
-# 13A. Compare sample sizes
-# ------------------------------------------------------------
-
-sensitivity_n <- consumption_sensitivity %>%
-  count(
-    Sector,
-    name = "Countries_sensitivity"
-  )
-
-
-sample_size_comparison <- primary_n %>%
   left_join(
-    sensitivity_n,
+    friedman_results %>%
+      select(
+        Sector, Countries, Statistic,
+        DF, P_value, Kendalls_W
+      ),
     by = "Sector"
+  ) %>%
+  select(
+    Sector, Countries,
+    all_of(period_levels),
+    Statistic, DF, P_value, Kendalls_W
   )
 
-sample_size_comparison
+print(primary_results_table, width = Inf)
 
+
+# ============================================================
+# PART E. MISSING-DATA SENSITIVITY ANALYSIS
+# ============================================================
 
 # ------------------------------------------------------------
-# 13B. Compare period means between primary and
-# sensitivity samples
+# 14. Compare period means between analytical samples
 # ------------------------------------------------------------
 
-primary_means <- consumption_primary %>%
+sensitivity_long <- consumption_sensitivity %>%
   pivot_longer(
-    cols = c(
-      `Pre-COVID`,
-      COVID,
-      `Post-COVID`
-    ),
+    cols = all_of(period_levels),
     names_to = "Period",
     values_to = "Consumption"
   ) %>%
-  group_by(
-    Sector,
-    Period
-  ) %>%
+  mutate(
+    Period = factor(Period, levels = period_levels)
+  )
+
+
+sensitivity_means <- sensitivity_long %>%
+  group_by(Sector, Period) %>%
   summarise(
-    Mean_primary =
-      mean(Consumption),
+    Mean_sensitivity = mean(Consumption),
     .groups = "drop"
   )
 
 
-sensitivity_means <- consumption_sensitivity %>%
-  pivot_longer(
-    cols = c(
-      `Pre-COVID`,
-      COVID,
-      `Post-COVID`
-    ),
-    names_to = "Period",
-    values_to = "Consumption"
-  ) %>%
-  group_by(
+sensitivity_mean_comparison <- primary_period_summary %>%
+  select(
     Sector,
-    Period
+    Period,
+    Mean_primary = Mean
   ) %>%
-  summarise(
-    Mean_sensitivity =
-      mean(Consumption),
-    .groups = "drop"
-  )
-
-
-sensitivity_mean_comparison <- primary_means %>%
   left_join(
     sensitivity_means,
-    by = c(
-      "Sector",
-      "Period"
-    )
+    by = c("Sector", "Period")
   ) %>%
   mutate(
-    Absolute_difference =
-      Mean_sensitivity -
-      Mean_primary,
-    
+    Absolute_difference = Mean_sensitivity - Mean_primary,
     Relative_difference =
-      100 *
-      Absolute_difference /
-      Mean_primary
+      100 * Absolute_difference / Mean_primary
   )
 
-sensitivity_mean_comparison
+print(sensitivity_mean_comparison, n = Inf, width = Inf)
 
 
-# ============================================================
-# 14. SENSITIVITY: FRIEDMAN TESTS
-# ============================================================
+# ------------------------------------------------------------
+# 15. Repeat statistical tests in the sensitivity sample
+# ------------------------------------------------------------
 
-friedman_sensitivity <- list()
+friedman_sensitivity <- run_friedman(consumption_sensitivity)
 
-for (s in sector_levels) {
-  
-  data_sector <- consumption_sensitivity %>%
-    filter(
-      Sector == s
-    )
-  
-  friedman_sensitivity[[s]] <- friedman.test(
-    as.matrix(
-      data_sector %>%
-        select(
-          `Pre-COVID`,
-          COVID,
-          `Post-COVID`
-        )
-    )
-  )
-}
+wilcoxon_sensitivity <- run_wilcoxon(consumption_sensitivity)
 
-friedman_sensitivity
+print(friedman_sensitivity, width = Inf)
+
+print(wilcoxon_sensitivity, n = Inf, width = Inf)
 
 
-# ============================================================
-# 15. SENSITIVITY: FRIEDMAN EFFECT SIZE
-# Kendall's W
-# ============================================================
+# ------------------------------------------------------------
+# 16. Compare primary and sensitivity Friedman results
+# ------------------------------------------------------------
 
-friedman_effect_size_sensitivity <- list()
-
-for (s in sector_levels) {
-  
-  data_long <- consumption_sensitivity %>%
-    filter(
-      Sector == s
-    ) %>%
-    select(
-      Country,
-      `Pre-COVID`,
-      COVID,
-      `Post-COVID`
-    ) %>%
-    pivot_longer(
-      cols = c(
-        `Pre-COVID`,
-        COVID,
-        `Post-COVID`
+friedman_comparison <- friedman_results %>%
+  select(
+    Sector,
+    Countries_primary = Countries,
+    P_primary = P_value,
+    W_primary = Kendalls_W
+  ) %>%
+  left_join(
+    friedman_sensitivity %>%
+      select(
+        Sector,
+        Countries_sensitivity = Countries,
+        P_sensitivity = P_value,
+        W_sensitivity = Kendalls_W
       ),
-      names_to = "Period",
-      values_to = "Consumption"
-    ) %>%
-    mutate(
-      Period = factor(
-        Period,
-        levels = period_levels
-      )
-    )
-  
-  friedman_effect_size_sensitivity[[s]] <-
-    data_long %>%
-    friedman_effsize(
-      Consumption ~ Period | Country
-    )
-}
-
-friedman_effect_size_sensitivity
-
-
-# ============================================================
-# 16. SENSITIVITY: PAIRED WILCOXON POST-HOC TESTS
-# Holm correction within each sector
-# ============================================================
-
-wilcoxon_sensitivity <- bind_rows(
-  lapply(
-    sector_levels,
-    function(s) {
-      
-      data_sector <- consumption_sensitivity %>%
-        filter(
-          Sector == s
-        )
-      
-      bind_rows(
-        lapply(
-          comparisons,
-          function(comparison) {
-            
-            first <- comparison[1]
-            second <- comparison[2]
-            
-            test <- wilcox.test(
-              data_sector[[second]],
-              data_sector[[first]],
-              paired = TRUE,
-              exact = FALSE
-            )
-            
-            tibble(
-              Sector = s,
-              
-              Comparison =
-                paste(
-                  second,
-                  "minus",
-                  first
-                ),
-              
-              P_value =
-                test$p.value
-            )
-          }
-        )
-      )
-    }
-  )
-) %>%
-  group_by(
-    Sector
+    by = "Sector"
   ) %>%
   mutate(
-    Adjusted_p_Holm =
-      p.adjust(
-        P_value,
-        method = "holm"
-      )
-  ) %>%
-  ungroup()
+    Same_conclusion =
+      (P_primary < 0.05) == (P_sensitivity < 0.05)
+  )
 
-wilcoxon_sensitivity
+print(friedman_comparison, width = Inf)
 
 
-# ============================================================
-# 17. COMPARE PRIMARY AND SENSITIVITY POST-HOC RESULTS
-# ============================================================
+# ------------------------------------------------------------
+# 17. Compare primary and sensitivity post-hoc results
+# ------------------------------------------------------------
 
 wilcoxon_comparison <- wilcoxon_results %>%
   select(
     Sector,
     Comparison,
-    Adjusted_p_Holm_primary =
-      Adjusted_p_Holm
+    Adjusted_p_Holm_primary = Adjusted_p_Holm
   ) %>%
   left_join(
     wilcoxon_sensitivity %>%
       select(
         Sector,
         Comparison,
-        Adjusted_p_Holm_sensitivity =
-          Adjusted_p_Holm
+        Adjusted_p_Holm_sensitivity = Adjusted_p_Holm
       ),
-    by = c(
-      "Sector",
-      "Comparison"
-    )
+    by = c("Sector", "Comparison")
+  ) %>%
+  mutate(
+    Same_conclusion =
+      (Adjusted_p_Holm_primary < 0.05) ==
+      (Adjusted_p_Holm_sensitivity < 0.05)
   )
 
-wilcoxon_comparison
+print(wilcoxon_comparison, n = Inf, width = Inf)
+
+
+# ============================================================
+# PART F. VISUALISATION
+# ============================================================
+
+# ------------------------------------------------------------
+# 18. Country-level consumption trajectories across periods
+# ------------------------------------------------------------
+
+# Thin lines represent individual countries.
+# The thick line represents the country-level mean.
+# Only countries from the primary analytical sample are shown.
+
+p_period <- ggplot(
+  primary_long,
+  aes(x = Period, y = Consumption)
+) +
+  geom_line(
+    aes(group = Country),
+    colour = "grey75",
+    alpha = 0.5,
+    linewidth = 0.4
+  ) +
+  geom_point(
+    colour = "grey70",
+    alpha = 0.5,
+    size = 1.2
+  ) +
+  stat_summary(
+    aes(group = 1),
+    fun = mean,
+    geom = "line",
+    colour = "#365E73",
+    linewidth = 1
+  ) +
+  stat_summary(
+    fun = mean,
+    geom = "point",
+    colour = "#365E73",
+    size = 2.5
+  ) +
+  facet_wrap(
+    ~ Sector,
+    scales = "free_y",
+    nrow = 1
+  ) +
+  labs(
+    title = "Antibiotic consumption across COVID-19 periods",
+    subtitle = "Country-level period means; thin lines represent countries",
+    x = NULL,
+    y = "DDD per 1,000 inhabitants per day"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    panel.grid.minor = element_blank()
+  )
+
+p_period
+
