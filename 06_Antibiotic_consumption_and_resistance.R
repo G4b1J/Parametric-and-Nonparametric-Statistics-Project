@@ -143,7 +143,7 @@ for (p in unique(amr_data$Pair)) {
   ))
 }
 
-# Holm correction because 9 pairs are tested
+# Holm correction 
 results$p_holm <- p.adjust(results$p_value, method = "holm")
 
 results
@@ -267,3 +267,46 @@ for (pair in sig_pairs) {
 }
 
 dev.off()  
+
+# ------------------------------------------------------------
+# 6. SENSITIVITY: WITHIN- VS BETWEEN-COUNTRY EFFECTS
+# ------------------------------------------------------------
+
+wb_results <- data.frame()
+
+for (pair in sig_pairs) {
+  
+  d_pair <- amr_data %>%
+    filter(Pair == pair) %>%
+    group_by(Country) %>%                                  # work country by country
+    mutate(DID_between = mean(DID_lag1),                    # the country's average
+           DID_within  = DID_lag1 - DID_between) %>%        # this year minus the average
+    ungroup()
+  
+  print(pair)
+  print(summary(tapply(d_pair$DID_within, d_pair$Country, mean)))
+  
+  wb_model <- glmer(
+    cbind(R_n, N_tested - R_n) ~ DID_within + DID_between + Period +
+      (1 | Country) + (1 | obs_id),
+    family = binomial,
+    data = d_pair
+  )
+  
+  coefs <- summary(wb_model)$coefficients
+  
+  for (term in c("DID_within", "DID_between")) {
+    b  <- coefs[term, "Estimate"]
+    se <- coefs[term, "Std. Error"]
+    wb_results <- rbind(wb_results, data.frame(
+      Pair     = pair,
+      Effect   = term,
+      OR       = exp(b),
+      CI_lower = exp(b - 1.96 * se),
+      CI_upper = exp(b + 1.96 * se),
+      p_value  = coefs[term, "Pr(>|z|)"]
+    ))
+  }
+}
+
+wb_results
