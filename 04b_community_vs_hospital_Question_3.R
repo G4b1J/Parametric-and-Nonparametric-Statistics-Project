@@ -209,7 +209,7 @@ p_qq <- ggplot(
   ) +
   theme_minimal(base_size = 11)
 
-ggsave("Q3_output/Figure_4.3.1_qq_plots.png", p_qq, width = 9, height = 3.8, dpi = 300)
+ggsave("Q3_output/Figure_B.5_qq_plots.png", p_qq, width = 9, height = 3.8, dpi = 300)
 
 
 # ============================================================
@@ -364,7 +364,7 @@ p_index <- ggplot(indexed, aes(x = Period, y = Index, colour = Sector, group = S
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
 
-ggsave("Q3_output/Figure_4.3.3_indexed_trajectories.png", p_index, width = 7.5, height = 5, dpi = 300)
+ggsave("Q3_output/Figure_4.3.1_indexed_trajectories.png", p_index, width = 7.5, height = 5, dpi = 300)
 
 
 # ============================================================
