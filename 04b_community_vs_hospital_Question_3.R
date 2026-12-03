@@ -432,13 +432,13 @@ sensitivity_comparison %>%
 # 13. EXPORT TABLES AND TEST RESULTS
 # ============================================================
 
-write.csv(descriptive_levels, "Q3_output/Table_4.3.1_period_levels.csv", row.names = FALSE)
-write.csv(descriptive_changes, "Q3_output/Table_4.3.2_relative_changes.csv", row.names = FALSE)
-write.csv(sector_comparison, "Q3_output/Table_4.3.3_sector_comparison.csv", row.names = FALSE)
-write.csv(spearman_results, "Q3_output/Table_4.3.4_spearman.csv", row.names = FALSE)
-write.csv(kde_summary, "Q3_output/Table_4.3.5_kernel_density.csv", row.names = FALSE)
-write.csv(indicator_descriptive, "Q3_output/Table_4.3.6_indicator_descriptives.csv", row.names = FALSE)
-write.csv(sensitivity_comparison, "Q3_output/Table_4.3.7_sensitivity.csv", row.names = FALSE)
+write.csv(descriptive_levels, "Q3_output/period_levels.csv", row.names = FALSE)
+write.csv(descriptive_changes, "Q3_output/relative_changes.csv", row.names = FALSE)
+write.csv(sector_comparison, "Q3_output/sector_comparison.csv", row.names = FALSE)
+write.csv(spearman_results, "Q3_output/spearman.csv", row.names = FALSE)
+write.csv(kde_summary, "Q3_output/kernel_density.csv", row.names = FALSE)
+write.csv(indicator_descriptive, "Q3_output/indicator_descriptives.csv", row.names = FALSE)
+write.csv(sensitivity_comparison, "Q3_output/sensitivity.csv", row.names = FALSE)
 
 sink("Q3_output/Statistical_test_results.txt")
 cat("PRIMARY SAMPLE:", length(primary_countries), "countries\n")
