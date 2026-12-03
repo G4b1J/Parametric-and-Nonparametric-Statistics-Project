@@ -266,6 +266,22 @@ overall_change_balanced
 # ============================================================
 
 # ------------------------------------------------------------
+# Common theme for report figures
+# ------------------------------------------------------------
+
+report_theme <- theme_minimal(base_size = 20) +
+  theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    legend.title = element_text(size = 20),
+    legend.text = element_text(size = 20),
+    strip.text = element_text(size = 20),
+    panel.grid.minor = element_blank()
+  )
+
+# ------------------------------------------------------------
 # 11. Annual consumption trends
 # ------------------------------------------------------------
 
@@ -281,7 +297,7 @@ p_annual <- ggplot(
     y = "DDD per 1,000 inhabitants per day",
     colour = "Sector"
   ) +
-  theme_minimal(base_size = 11)
+  theme_minimal(base_size = 16)
 
 p_annual
 
@@ -303,7 +319,7 @@ p_balanced <- ggplot(
     y = "DDD per 1,000 inhabitants per day",
     colour = "Sector"
   ) +
-  theme_minimal(base_size = 11)
+  theme_minimal(base_size = 16)
 
 p_balanced
 
@@ -348,10 +364,11 @@ p_annual_ci <- ggplot(
     x = NULL,
     y = "DDD per 1,000 inhabitants per day"
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 22) +
   theme(
     panel.grid.minor = element_blank(),
     axis.text.x = element_text(angle = 45, hjust = 1)
   )
 
 p_annual_ci
+

@@ -342,7 +342,13 @@ qq_plot <- ggplot(
     x = "Theoretical quantiles",
     y = "Observed quantiles"
   ) +
-  theme_minimal(base_size = 11)
+  theme_minimal(base_size = 20) +
+  theme(
+    plot.title = element_text(size = 22),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    strip.text = element_text(size = 20)
+  )
 
 qq_plot
 
@@ -668,10 +674,14 @@ p_period <- ggplot(
     x = NULL,
     y = "DDD per 1,000 inhabitants per day"
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 20) +
   theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    strip.text = element_text(size = 20),
     panel.grid.minor = element_blank()
   )
 
 p_period
-

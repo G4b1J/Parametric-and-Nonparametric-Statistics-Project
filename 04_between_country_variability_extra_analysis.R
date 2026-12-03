@@ -148,8 +148,12 @@ variance_boxplot <- ggplot(
     x = NULL,
     y = "DDD per 1,000 inhabitants per day"
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 20) +
   theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
     panel.grid.minor = element_blank(),
     panel.grid.major.x = element_blank()
   )
@@ -298,9 +302,12 @@ variance_qq_plot <- ggplot(
     x = "Theoretical quantiles",
     y = "Observed quantiles"
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 20) +
   theme(
-    strip.text = element_text(size = 9),
+    plot.title = element_text(size = 22),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    strip.text = element_text(size = 20),
     panel.grid.minor = element_blank()
   )
 
@@ -347,7 +354,14 @@ variance_bivariate_qq <- ggplot(
     x = "Theoretical chi-square quantiles",
     y = "Observed squared Mahalanobis distances"
   ) +
-  theme_minimal()
+  theme_minimal(base_size = 20) +
+  theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    strip.text = element_text(size = 20)
+  )
 
 variance_bivariate_qq
 
@@ -379,7 +393,13 @@ variance_scatter_plot <- ggplot(
     x = "Sum of period means",
     y = "Difference between period means"
   ) +
-  theme_minimal()
+  theme_minimal(base_size = 20) +
+  theme(
+    plot.title = element_text(size = 22),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    strip.text = element_text(size = 20)
+  )
 
 variance_scatter_plot
 
@@ -587,10 +607,15 @@ variance_ratio_plot <- variance_bootstrap %>%
     x = "Variance ratio (later / earlier period)",
     y = NULL
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 20) +
   theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
     panel.grid.minor = element_blank(),
     panel.grid.major.y = element_blank()
   )
 
 variance_ratio_plot
+

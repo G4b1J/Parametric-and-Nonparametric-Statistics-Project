@@ -235,23 +235,25 @@ class_annual_plot <- ggplot(
     x = NULL,
     y = "DDD per 1,000 inhabitants per day"
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 20) +
   theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
     strip.text = element_text(
-      size = 10,
+      size = 20,
       face = "bold"
     ),
     axis.text.x = element_text(
       angle = 45,
       hjust = 1,
-      size = 8
+      size = 20
     ),
     panel.spacing = grid::unit(1.0, "lines")
   )
 
 class_annual_plot
-
-
 # ------------------------------------------------------------
 # 12. Check country coverage across study periods
 # ------------------------------------------------------------
@@ -581,22 +583,45 @@ class_qq_plot <- ggplot(
   stat_qq_line() +
   facet_grid(
     Antibiotic_group ~ Contrast,
-    scales = "free"
+    scales = "free",
+    labeller = labeller(
+      Contrast = c(
+        "COVID_minus_Pre" = "COVID vs Pre-COVID",
+        "Post_minus_COVID" = "Post-COVID vs COVID",
+        "Post_minus_Pre" = "Post-COVID vs Pre-COVID"
+      )
+    )
   ) +
+  scale_y_continuous(n.breaks = 3) +
   labs(
     title = "Normality diagnostics for antibiotic-class changes",
     subtitle = "Within-country differences between study periods",
     x = "Theoretical quantiles",
     y = "Observed quantiles"
   ) +
-  theme_minimal() +
+  theme_minimal(base_size = 20) +
   theme(
-    strip.text.y = element_text(size = 8),
-    strip.text.x = element_text(size = 8)
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text.x = element_text(size = 16),
+    axis.text.y = element_text(size = 12),
+    strip.text.y = element_text(size = 16),
+    strip.text.x = element_text(size = 18),
+    panel.spacing.y = grid::unit(0.7, "lines"),
+    panel.grid.minor = element_blank()
   )
 
 class_qq_plot
 
+ggsave(
+  "Q4_class_QQ.png",
+  plot = class_qq_plot,
+  width = 12,
+  height = 16,
+  units = "in",
+  dpi = 300
+)
 
 # ------------------------------------------------------------
 # 25. Fit repeated-measures ANOVA models for diagnostics
@@ -821,7 +846,6 @@ class_annual_ci_plot <- ggplot(
     y = mean_consumption
   )
 ) +
-  
   geom_ribbon(
     aes(
       ymin = ci_lower,
@@ -830,64 +854,49 @@ class_annual_ci_plot <- ggplot(
     fill = "grey80",
     alpha = 0.7
   ) +
-  
   geom_line(
     linewidth = 0.7,
     color = "black"
   ) +
-  
   geom_point(
     size = 1.6,
     color = "black"
   ) +
-  
   facet_wrap(
     ~ Antibiotic_class,
     scales = "free_y",
     ncol = 2
   ) +
-  
   scale_x_continuous(
     breaks = 2014:2025
   ) +
-  
   labs(
     title = "Antibiotic consumption trends by antibiotic class in EU/EEA countries, 2014–2025",
     subtitle = "Mean across available countries with 95% confidence intervals",
     x = NULL,
     y = "DDD per 1,000 inhabitants per day"
   ) +
-  
-  theme_minimal() +
-  
+  theme_minimal(base_size = 20) +
   theme(
     plot.title = element_text(
-      size = 14,
+      size = 22,
       face = "plain"
     ),
-    
-    plot.subtitle = element_text(
-      size = 11
-    ),
-    
+    plot.subtitle = element_text(size = 20),
     strip.text = element_text(
-      size = 9,
+      size = 20,
       face = "bold"
     ),
-    
+    axis.text = element_text(size = 20),
     axis.text.x = element_text(
       angle = 45,
       hjust = 1,
-      size = 8
+      size = 20
     ),
-    
-    axis.title.y = element_text(
-      size = 11
-    ),
-    
+    axis.title.y = element_text(size = 20),
     panel.spacing = grid::unit(1.0, "lines"),
-    
     panel.grid.minor = element_blank()
   )
 
 class_annual_ci_plot
+
