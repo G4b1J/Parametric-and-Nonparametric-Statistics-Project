@@ -285,20 +285,24 @@ bacteria_annual_plot <- ggplot(
     y = "Resistance summary (%)",
     caption = "Shaded bands represent interquartile ranges, not confidence intervals."
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 20) +
   theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
     strip.text = element_text(
-      size = 9,
+      size = 20,
       face = "bold"
     ),
     axis.text.x = element_text(
       angle = 45,
       hjust = 1,
-      size = 8
+      size = 20
     ),
     panel.spacing = grid::unit(1, "lines"),
     plot.caption = element_text(
-      size = 8,
+      size = 16,
       hjust = 0
     )
   )
@@ -418,11 +422,16 @@ bacteria_antibiotic_plot <- ggplot(
     y = "Median resistance (%)",
     colour = "Antibiotic group"
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 20) +
   theme(
-    strip.text = element_text(size = 9),
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 20),
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    strip.text = element_text(size = 20),
     legend.position = "bottom",
-    legend.text = element_text(size = 8)
+    legend.title = element_text(size = 18),
+    legend.text = element_text(size = 16)
   )
 
 bacteria_antibiotic_plot
@@ -568,16 +577,6 @@ rm_anova_summary
 # 12. Illustrative Q-Q plots
 # ------------------------------------------------------------
 
-# Selected phenotypes illustrate the distributional
-# characteristics of within-country period differences.
-
-qq_phenotypes <- c(
-  "Klebsiella pneumoniae | Carbapenems",
-  "Escherichia coli | Fluoroquinolones",
-  "Staphylococcus aureus | Meticillin (MRSA)"
-)
-
-
 amr_qq_plot <- amr_differences_long %>%
   filter(Phenotype %in% qq_phenotypes) %>%
   ggplot(aes(sample = Difference)) +
@@ -585,16 +584,28 @@ amr_qq_plot <- amr_differences_long %>%
   stat_qq_line() +
   facet_grid(
     Phenotype ~ Contrast,
-    scales = "free"
+    scales = "free",
+    switch = "y"
   ) +
   labs(
     title = "Q-Q diagnostics of within-country AMR differences",
     x = "Theoretical quantiles",
     y = "Sample quantiles"
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 20) +
   theme(
-    strip.text.y = element_text(size = 8)
+    plot.title = element_text(size = 22),
+    axis.title = element_text(size = 20),
+    axis.text.x = element_text(size = 16),
+    axis.text.y = element_text(size = 14),
+    strip.text.x = element_text(size = 16),
+    strip.text.y.left = element_text(
+      size = 14,
+      angle = 0,
+      hjust = 0.5
+    ),
+    strip.placement = "outside",
+    plot.margin = margin(15, 20, 15, 15)
   )
 
 amr_qq_plot
@@ -860,12 +871,23 @@ print(residual_flags, n = Inf, width = Inf)
 # 17. Illustrative residual diagnostic plots
 # ------------------------------------------------------------
 
-for (phenotype in qq_phenotypes) {
+for (i in seq_along(qq_phenotypes)) {
   
-  cat("\nPhenotype:", phenotype, "\n")
+  phenotype <- qq_phenotypes[i]
+  
+  png(
+    filename = file.path(
+      "Q5_output",
+      paste0("Q5_DHARMa_", i, ".png")
+    ),
+    width = 2400,
+    height = 1400,
+    res = 200
+  )
   
   plot(amr_residuals[[phenotype]])
   
+  dev.off()
 }
 
 
@@ -941,7 +963,12 @@ diagnostic_phenotypes <- unique(
 )
 
 
-for (phenotype in diagnostic_phenotypes) {
+# Save residual diagnostic plots by study period
+# in the existing Q5_output folder.
+
+for (i in seq_along(diagnostic_phenotypes)) {
+  
+  phenotype <- diagnostic_phenotypes[i]
   
   cat("\nPhenotype:", phenotype, "\n")
   
@@ -949,19 +976,28 @@ for (phenotype in diagnostic_phenotypes) {
     phenotype_models[[phenotype]]$period
   )
   
+  png(
+    filename = file.path(
+      "Q5_output",
+      paste0("Q5_DHARMa_period_", i, ".png")
+    ),
+    width = 2400,
+    height = 1400,
+    res = 200
+  )
+  
   DHARMa::plotResiduals(
     simulationOutput = amr_residuals[[phenotype]],
     form = model_data$Period
   )
   
+  dev.off()
 }
 
 
 # The models use aggregated country-period observations.
 # Annual temporal dependence cannot be assessed directly
 # from these residuals.
-
-
 # ============================================================
 # PART E. STATISTICAL HYPOTHESIS TESTING
 # ============================================================
@@ -1463,3 +1499,4 @@ print(
 )
 
 phenotype_results_gt
+
